@@ -228,7 +228,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   @keyframes growY { from { transform: scaleY(0); } }
   @keyframes pulse { 50% { box-shadow: 0 0 0 16px color-mix(in srgb, var(--accent) 6%, transparent); } }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } [data-tilt] { transition: transform .5s var(--ease) !important; } html { scroll-behavior: auto; } }
 
 @media (max-width: 1000px) {
   .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; min-height: 0; padding-block: 56px 96px; }

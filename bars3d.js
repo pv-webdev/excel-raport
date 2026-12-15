@@ -68,7 +68,7 @@ function start(host) {
     const bar = new THREE.Mesh(barGeo, mats[c % mats.length]);
     bar.position.set((m - (months.length - 1) / 2) * STEP_X, 0, (c - (channels.length - 1) / 2) * STEP_Z);
     bar.userData = { h: Math.max(0.04, (v / max) * MAX_H), delay: m * 0.09 + c * 0.05 };
-    bar.scale.y = reduce ? bar.userData.h : 0.001;
+    bar.scale.y = 0.001;
     world.add(bar);
     bars.push(bar);
   }));
@@ -109,11 +109,11 @@ function start(host) {
   resize();
 
   const pointer = new THREE.Vector2();
-  if (!reduce) addEventListener("pointermove", e => pointer.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5), { passive: true });
+  addEventListener("pointermove", e => pointer.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5), { passive: true });
 
   let grownAt = null;
   const frame = now => {
-    const t = now / 1000;
+    const t = (now / 1000) * (reduce ? 0.6 : 1); // calmer, not frozen, with reduced motion
     if (grownAt === null) grownAt = t;
     for (const b of bars) {
       const k = Math.min(1, Math.max(0, (t - grownAt - b.userData.delay) / 1.1));
@@ -123,11 +123,5 @@ function start(host) {
     world.rotation.x += (pointer.y * 0.08 - world.rotation.x) * 0.05;
     renderer.render(scene, camera);
   };
-  if (reduce) {
-    world.rotation.y = -0.15;
-    document.fonts.ready.then(() => renderer.render(scene, camera));
-    new MutationObserver(() => requestAnimationFrame(() => renderer.render(scene, camera))).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
-    return;
-  }
   new IntersectionObserver(([e]) => renderer.setAnimationLoop(e.isIntersecting ? frame : null)).observe(host);
 }

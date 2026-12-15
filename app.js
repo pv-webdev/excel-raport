@@ -1,5 +1,5 @@
 "use strict";
-const PORTFOLIO_URL = "https://github.com/pv-webdev";
+const PORTFOLIO_URL = "../"; // the hub sits one level up, on GitHub Pages and with serve.py
 const MAX_BYTES = 20 * 1024 * 1024;
 const LOCALE = { pl: "pl-PL", en: "en-GB", uk: "uk-UA", ru: "ru-RU" };
 const ROWS_IN_FORMULAS = 5000; // ranges for the unique-order formulas; whole columns elsewhere

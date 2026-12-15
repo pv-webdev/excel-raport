@@ -1,7 +1,7 @@
-// Gentle 3D tilt for elements with [data-tilt] under the mouse (off on touch screens and with reduced motion).
+// Gentle 3D tilt for elements with [data-tilt] under the mouse (off on touch screens; it only follows the user's own pointer).
 // data-tilt="8" sets the maximum angle in degrees.
 (() => {
-  if (!matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) return;
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
   let current = null;
   const reset = el => { el.style.transform = ""; };
   document.addEventListener("pointermove", e => {
