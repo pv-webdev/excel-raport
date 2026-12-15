@@ -34,7 +34,7 @@ fileInput.addEventListener("change", () => { if (fileInput.files[0]) readFile(fi
 ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) readFile(f); });
-$("[data-sample]").addEventListener("click", () => process(Core.makeSample(), "palarnia-ziarno-zamowienia.csv"));
+$$("[data-sample]").forEach(b => b.addEventListener("click", () => process(Core.makeSample(), "palarnia-ziarno-zamowienia.csv")));
 $("[data-sample-csv]").addEventListener("click", () => {
   // BOM so Excel opens Polish characters correctly
   download(new Blob(["﻿" + Core.makeSample()], { type: "text/csv;charset=utf-8" }), "palarnia-ziarno-zamowienia.csv");
@@ -258,6 +258,7 @@ function renderPreview() {
   const sheets = current.wb.worksheets;
   activeSheet = Math.min(activeSheet, sheets.length - 1);
   $("[data-tabs]").innerHTML = sheets.map((s, i) => `<button type="button" role="tab" aria-selected="${i === activeSheet}" data-sheet="${i}">${esc(s.name)}</button>`).join("");
+  $("[data-sheet-name]").textContent = `${t("x.filename")}_${current.agg.from}_${current.agg.to}.xlsx`;
   const ws = sheets[activeSheet];
   const maxRow = Math.min(ws.rowCount, activeSheet === 0 ? ws.rowCount : 40), maxCol = Math.min(ws.columnCount, 9);
   const letters = Array.from({ length: maxCol }, (_, i) => String.fromCharCode(65 + i));
@@ -311,6 +312,58 @@ $("[data-download]").addEventListener("click", async e => {
   finally { btn.disabled = false; label.textContent = t("res.download"); }
 });
 
+/* before / after: real lines of the sample export, judged with the same Core functions as the report */
+const SAMPLE_ROWS = Core.parseCSV(Core.makeSample()).rows;
+const SAMPLE_RES = Core.clean(SAMPLE_ROWS);
+function renderBeforeAfter() {
+  const rows = SAMPLE_ROWS, H = rows[0];
+  const [D, P, Q, T, S] = ["Data zamówienia", "Produkt", "Ilość", "Wartość", "Status"].map(n => H.indexOf(n));
+  const isDup = i => i > 1 && rows[i][D] && rows[i].join("\u0001") === rows[i - 1].join("\u0001");
+  const wanted = [
+    r => /^\d{2}\.\d{2}\.\d{4}$/.test(r[D]) && /zł/.test(r[T]),
+    r => r[D].includes("/"),
+    r => r[P] !== r[P].trim(),
+    (r, i) => isDup(i),
+    r => Core.statusKind(r[S]) === "cancelled",
+    r => r[D] && !Core.parseDate(r[D]),
+  ];
+  const used = new Set();
+  for (const test of wanted) {
+    const i = rows.findIndex((r, j) => j > 0 && !used.has(j) && r.length > S && test(r, j));
+    if (i > 0) used.add(i);
+  }
+  const picked = [...used].sort((a, b) => a - b);
+  let problems = 0;
+  const mark = (txt, bad) => (bad ? (problems++, `<mark>${esc(txt)}</mark>`) : esc(txt));
+  const rawLines = picked.map(i => {
+    const r = rows[i];
+    if (isDup(i)) { problems++; return `<mark>${esc([r[D], r[P], r[Q], r[T], r[S]].join(";"))}</mark>`; }
+    const padded = r[P] !== r[P].trim();
+    return [mark(r[D], !/^\d{4}-\d{2}-\d{2}$/.test(r[D])), mark(padded ? `"${r[P]}"` : r[P], padded), esc(r[Q]),
+      mark(r[T], /zł|,/.test(r[T])), mark(r[S], Core.statusKind(r[S]) === "cancelled")].join(";");
+  });
+  $("[data-ba-raw]").innerHTML = `<span class="hdr">${esc([H[D], H[P], H[Q], H[T], H[S]].join(";"))}</span>\n` + rawLines.join("\n");
+  $("[data-ba-problems]").textContent = t("ba.problems", { n: problems });
+  const money2 = n => new Intl.NumberFormat(LOCALE[lang], { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  const head = ["x.c.date", "x.c.product", "th.qty", "x.c.total", "x.c.status"].map((k, i) => `<th${i === 2 || i === 3 ? ' class="num"' : ""}>${t(k)}</th>`).join("");
+  const body = picked.map(i => {
+    const r = rows[i], date = Core.parseDate(r[D]), kind = Core.statusKind(r[S]);
+    const reason = !date ? "date" : kind === "cancelled" ? "cancelled" : isDup(i) ? "duplicate" : "";
+    const total = Core.parseNumber(r[T]);
+    const cells = [
+      [date || r[D] || "-", date && date !== r[D]],
+      [r[P].trim(), r[P] !== r[P].trim()],
+      [r[Q], false, "num"],
+      [Number.isFinite(total) ? money2(total) : r[T], /zł|,/.test(r[T]), "num"],
+      [reason ? t("x.reason." + reason) : t(kind === "returned" ? "x.s.returned" : "x.s.ok"), false],
+    ];
+    return `<tr${reason ? ' class="gone"' : ""}>${cells.map(([v, fixed, cls]) => `<td class="${[cls, fixed && !reason && "fixed"].filter(Boolean).join(" ")}">${esc(v)}</td>`).join("")}</tr>`;
+  }).join("");
+  $("[data-ba-clean]").innerHTML = `<thead><tr>${head}</tr></thead><tbody>${body}</tbody>`;
+  $("[data-stat-rows]").textContent = num(rows.length - 1);
+  $("[data-stat-fixes]").textContent = num(Object.values(SAMPLE_RES.fixes).reduce((a, b) => a + b, 0));
+}
+
 /* apply language */
 function applyLang(code) {
   lang = code;
@@ -321,9 +374,13 @@ function applyLang(code) {
   $("#lang").value = code;
   $$("[data-i18n]").forEach(el => (el.textContent = t(el.dataset.i18n)));
   $$("[data-i18n-html]").forEach(el => (el.innerHTML = t(el.dataset.i18nHtml)));
+  $$("[data-i18n-attr]").forEach(el => el.dataset.i18nAttr.split(",").forEach(p => { const [a, k] = p.split(":"); el.setAttribute(a, t(k)); }));
   errBox.hidden = true;
+  renderBeforeAfter();
   renderAll();
 }
 $("#lang").addEventListener("change", e => applyLang(e.target.value));
 $("[data-portfolio]").href = PORTFOLIO_URL;
+const revealer = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); revealer.unobserve(e.target); } }), { threshold: .15 });
+$$(".reveal").forEach(el => revealer.observe(el));
 applyLang(lang);
