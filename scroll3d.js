@@ -9,7 +9,8 @@
   // boxes that only scroll sideways: overflow-x:auto silently makes overflow-y auto too, and Lenis then hands them
   // the vertical wheel, so the page stops over them. Pin their vertical overflow.
   const css = document.createElement("style");
-  css.textContent = "pre, .raw, .tabs, [style*='overflow-x'] { overflow-y: hidden; }";
+  // main clips sideways: a section tilting in 3D would otherwise stick out on phones (clip, unlike hidden, keeps sticky cards working)
+  css.textContent = "pre, .raw, .tabs, [style*='overflow-x'] { overflow-y: hidden; } main { overflow-x: clip; }";
   document.head.append(css);
 
   let lenis = null;

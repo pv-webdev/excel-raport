@@ -73,7 +73,17 @@ async function process(text, name) {
   const agg = Core.aggregate(res.kept);
   current = { name, res, agg };
   await renderAll();
-  $("#wyniki").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  // the 3D chart in the hero rebuilds itself from this file (bars3d.js)
+  dispatchEvent(new CustomEvent("csvxl:data", { detail: res.kept }));
+  // if the chart is on screen, let the visitor watch their data grow before moving to the results
+  const chart = $("[data-bars3d]")?.getBoundingClientRect();
+  if (chart && chart.bottom > 80 && chart.top < innerHeight) {
+    const y0 = scrollY;
+    await new Promise(r => setTimeout(r, 1600));
+    if (Math.abs(scrollY - y0) > 60) return; // the visitor scrolled on their own meanwhile: don't pull the page
+  }
+  if (window.lenis) window.lenis.scrollTo("#wyniki", { offset: -80 });
+  else $("#wyniki").scrollIntoView({ behavior: "smooth" });
 }
 
 async function renderAll() {
