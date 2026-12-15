@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSV → Excel: raport sprzedaży w 10 sekund</title>
+<meta name="description" content="Wrzuć eksport zamówień w CSV i pobierz gotowy raport sprzedaży w Excelu.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%230f7a55%22/%3E%3Cpath d=%22M8 11h16M8 16h16M8 21h16M14 8v16%22 stroke=%22%23f4fbf8%22 stroke-width=%222%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<style>
+:root {
+  --bg: #f4f5f7; --surface: #fcfcfd; --ink: #111418; --muted: #5a6170; --line: #e1e4ea; --grid: #eceef2;
+  --accent: #0f7a55; --accent-ink: #f4fbf8; --accent-soft: #e2f1ea; --warn: #a4570b; --bad: #b42318;
+  --sans: "Geist", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+  /* radius rule: buttons and inputs 10px, cards 16px */
+  --r-btn: 10px; --r-card: 16px;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1013; --surface: #16191e; --ink: #e9ecf1; --muted: #9aa2b1; --line: #262b33; --grid: #1f2329;
+    --accent: #3fcf94; --accent-ink: #06140e; --accent-soft: #12261d; --warn: #f0a24b; --bad: #ff7b6e;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { margin: 0; letter-spacing: -.025em; line-height: 1.08; font-weight: 650; }
+h2 { font-size: clamp(28px, 3.2vw, 40px); }
+h3 { font-size: 17px; letter-spacing: -.01em; }
+p { margin: 0; }
+a { color: inherit; }
+.wrap { width: min(1200px, 100% - 48px); margin-inline: auto; }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: var(--r-btn); border: 1px solid transparent; font: 550 15px/1 var(--sans); text-decoration: none; cursor: pointer; white-space: nowrap; transition: transform .2s var(--ease), background-color .2s, border-color .2s; }
+.btn:active { transform: translateY(1px); }
+.btn i { font-size: 19px; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { filter: brightness(1.07); }
+.btn-ghost { background: var(--surface); border-color: var(--line); color: var(--ink); }
+.btn-ghost:hover { border-color: var(--muted); }
+.btn[disabled] { opacity: .6; cursor: progress; }
+
+/* header */
+.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -.02em; text-decoration: none; font-size: 17px; }
+.logo-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-size: 19px; }
+.nav { display: flex; gap: 22px; margin-right: auto; }
+.nav a { color: var(--muted); text-decoration: none; font-weight: 500; font-size: 15px; }
+.nav a:hover { color: var(--ink); }
+.lang { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--surface); cursor: pointer; }
+.lang:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lang select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; font: 550 14px/1 var(--sans); cursor: pointer; outline: none; }
+.lang option { color: #111418; background: #fcfcfd; }
+
+/* hero + dropzone */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; align-items: center; padding-block: 72px 88px; }
+.hero h1 { font-size: clamp(38px, 4.6vw, 60px); }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero .sub { margin-top: 20px; font-size: 18px; color: var(--muted); max-width: 46ch; }
+.hero .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+.drop { position: relative; display: grid; justify-items: center; gap: 10px; padding: 52px 28px; border: 1.5px dashed color-mix(in srgb, var(--muted) 55%, transparent); border-radius: var(--r-card); background: var(--surface); text-align: center; cursor: pointer; transition: border-color .2s, background-color .2s, transform .3s var(--ease); }
+.drop:hover, .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface)); }
+.drop.over { transform: scale(1.01); }
+.drop:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.drop-icon { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-size: 30px; margin-bottom: 6px; }
+.drop strong { font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
+.drop .note { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 14px; color: var(--muted); }
+.drop .note i { color: var(--accent); font-size: 17px; }
+.drop-meta { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.drop-meta button { background: none; border: 0; padding: 0; color: var(--accent); font: 550 14px/1.4 var(--sans); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.loading { width: 100%; max-width: 280px; display: grid; gap: 10px; justify-items: center; }
+.shimmer { width: 100%; height: 8px; border-radius: 99px; background: linear-gradient(90deg, var(--grid) 0%, var(--accent-soft) 50%, var(--grid) 100%); background-size: 200% 100%; animation: sh 1.1s linear infinite; }
+@keyframes sh { to { background-position: -200% 0; } }
+.alert { display: flex; gap: 10px; margin-top: 14px; padding: 14px 16px; border-radius: var(--r-btn); background: color-mix(in srgb, var(--bad) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); font-size: 15px; }
+.alert i { color: var(--bad); font-size: 20px; flex: none; margin-top: 1px; }
+
+/* results */
+.results { padding-bottom: 96px; }
+.res-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding-top: 24px; margin-bottom: 26px; }
+.res-head p { margin-top: 6px; }
+.res-head .period { font-size: 20px; font-weight: 550; letter-spacing: -.01em; }
+.res-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.kpi { padding: 22px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); }
+.kpi span { display: block; font-size: 14px; color: var(--muted); }
+.kpi strong { display: block; margin-top: 10px; font: 600 clamp(24px, 2.4vw, 32px)/1.1 var(--mono); letter-spacing: -.03em; }
+.kpi small { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
+.kpi.main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.kpi.main span, .kpi.main small { color: color-mix(in srgb, var(--accent-ink) 80%, transparent); }
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.card { padding: 24px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.card h3 { margin-bottom: 18px; }
+.span2 { grid-column: span 2; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font: 500 12px var(--mono); fill: var(--muted); }
+.chart .val { fill: var(--ink); font-weight: 600; }
+.bar { fill: color-mix(in srgb, var(--accent) 30%, var(--surface)); transition: fill .2s; }
+.bar.last { fill: var(--accent); }
+.bar:hover { fill: color-mix(in srgb, var(--accent) 70%, var(--surface)); }
+.rows { display: grid; gap: 14px; }
+.row-top { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+.row-top .mono { font-size: 14px; }
+.hbar { height: 8px; margin-top: 7px; border-radius: 99px; background: var(--accent); transform-origin: left; }
+.fixes { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.fixes li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 9px 0; font-size: 14.5px; line-height: 1.45; }
+.fixes li + li { border-top: 1px solid var(--grid); }
+.fixes i { font-size: 18px; color: var(--accent); margin-top: 1px; }
+.fixes li.warn i { color: var(--warn); }
+.fixes .mono { font-weight: 600; }
+table.top { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+table.top th { text-align: left; font-weight: 500; color: var(--muted); font-size: 13px; padding: 0 0 10px; }
+table.top td { padding: 9px 0; border-top: 1px solid var(--grid); }
+table.top .num { text-align: right; white-space: nowrap; padding-left: 16px; }
+table.top .ibar { display: block; height: 4px; margin-top: 6px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+/* excel preview: a real render of the generated workbook */
+.xl { padding-block: 96px; border-top: 1px solid var(--line); }
+.xl .sub { margin-top: 12px; max-width: 62ch; }
+.sheet { margin-top: 30px; border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; background: var(--surface); }
+.fx { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font: 13px var(--mono); color: var(--muted); }
+.fx b { color: var(--accent); font-style: italic; font-weight: 600; }
+.fx output { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.grid-wrap { overflow: auto; max-height: 520px; }
+table.xls { border-collapse: collapse; font: 13px/1.3 var(--sans); min-width: 100%; }
+table.xls th, table.xls td { border: 1px solid var(--grid); padding: 6px 10px; white-space: nowrap; }
+table.xls thead th, table.xls tbody th { position: sticky; background: color-mix(in srgb, var(--grid) 70%, var(--surface)); color: var(--muted); font: 500 12px var(--mono); text-align: center; z-index: 1; }
+table.xls thead th { top: 0; }
+table.xls tbody th { left: 0; min-width: 40px; }
+table.xls td { cursor: cell; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+table.xls td.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+table.xls td.h { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+table.xls td.t { font-weight: 650; font-size: 15px; }
+table.xls td.s { font-weight: 650; color: var(--accent); }
+table.xls td.f { background: color-mix(in srgb, var(--accent-soft) 60%, transparent); }
+table.xls td.sel { outline: 2px solid var(--accent); outline-offset: -2px; }
+table.xls td.pos { color: var(--accent); } table.xls td.neg { color: var(--bad); }
+.tabs { display: flex; gap: 2px; padding: 0 10px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--grid) 50%, var(--surface)); overflow-x: auto; }
+.tabs button { padding: 10px 16px; border: 0; border-top: 2px solid transparent; background: transparent; color: var(--muted); font: 500 13px var(--sans); cursor: pointer; white-space: nowrap; }
+.tabs button[aria-selected="true"] { border-top-color: var(--accent); color: var(--ink); background: var(--surface); }
+
+/* how it works + offer */
+.how { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 56px; padding-block: 88px; border-top: 1px solid var(--line); }
+.steps { display: grid; gap: 28px; margin: 0; padding: 0; list-style: none; }
+.steps li { display: grid; grid-template-columns: 48px 1fr; gap: 18px; }
+.steps i { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 24px; }
+.steps p { margin-top: 6px; color: var(--muted); max-width: 52ch; }
+.offer { display: flex; align-items: center; justify-content: space-between; gap: 28px; flex-wrap: wrap; padding: 40px; margin-bottom: 88px; border-radius: var(--r-card); background: var(--ink); color: var(--bg); }
+.offer p { margin-top: 10px; color: color-mix(in srgb, var(--bg) 75%, transparent); max-width: 60ch; }
+.offer .btn { background: var(--bg); color: var(--ink); }
+footer { padding: 28px 0 40px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { animation: up .7s var(--ease) both; }
+  .reveal:nth-child(2) { animation-delay: .05s; } .reveal:nth-child(3) { animation-delay: .1s; } .reveal:nth-child(4) { animation-delay: .15s; }
+  .hbar, .bar { animation: grow .9s var(--ease) both; }
+  .bar { transform-box: fill-box; transform-origin: bottom; animation-name: growY; }
+  @keyframes up { from { opacity: 0; transform: translateY(16px); } }
+  @keyframes grow { from { transform: scaleX(0); } }
+  @keyframes growY { from { transform: scaleY(0); } }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+
+@media (max-width: 960px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-block: 48px 64px; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .span2 { grid-column: auto; }
+  .how { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+}
+@media (max-width: 640px) {
+  .wrap { width: min(1200px, 100% - 32px); }
+  .nav { display: none; }
+  .top .wrap { justify-content: space-between; }
+  .hero .actions .btn { flex: 1; }
+  .drop { padding: 36px 18px; }
+  .res-actions, .res-actions .btn { width: 100%; }
+  .kpi { padding: 16px; }
+  .offer { padding: 28px 22px; }
+  .card { padding: 18px; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#"><span class="logo-mark" aria-hidden="true"><i class="ph ph-table"></i></span>CSV → Excel</a>
+    <nav class="nav">
+      <a href="#jak" data-i18n="nav.how">Jak to działa</a>
+      <a href="#excel" data-i18n="nav.excel">Plik Excel</a>
+    </nav>
+    <label class="lang">
+      <i class="ph ph-globe" aria-hidden="true"></i>
+      <span class="sr-only" data-i18n="lang.label">Język</span>
+      <select id="lang">
+        <option value="pl" lang="pl">PL</option>
+        <option value="en" lang="en">EN</option>
+        <option value="uk" lang="uk">UA</option>
+        <option value="ru" lang="ru">RU</option>
+      </select>
+    </label>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero" aria-labelledby="hero-title">
+    <div>
+      <h1 id="hero-title" data-i18n-html="hero.title">Z pliku CSV do <em>raportu w Excelu</em></h1>
+      <p class="sub" data-i18n="hero.sub"></p>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" data-pick><i class="ph ph-file-csv" aria-hidden="true"></i><span data-i18n="hero.pick">Wybierz plik CSV</span></button>
+        <button class="btn btn-ghost" type="button" data-sample><i class="ph ph-sparkle" aria-hidden="true"></i><span data-i18n="hero.sample">Wypróbuj na przykładzie</span></button>
+      </div>
+    </div>
+    <div>
+      <label class="drop" data-drop>
+        <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain">
+        <div data-idle style="display:contents">
+          <span class="drop-icon" aria-hidden="true"><i class="ph ph-upload-simple"></i></span>
+          <strong data-i18n="drop.title">Upuść plik CSV tutaj</strong>
+          <span class="muted" data-i18n="drop.or"></span>
+          <span class="note"><i class="ph ph-lock-simple" aria-hidden="true"></i><span data-i18n="drop.note"></span></span>
+        </div>
+        <div class="loading" data-loading hidden>
+          <span class="drop-icon" aria-hidden="true"><i class="ph ph-file-csv"></i></span>
+          <strong data-i18n="loading">Czytam plik…</strong>
+          <span class="shimmer" aria-hidden="true"></span>
+        </div>
+      </label>
+      <div class="drop-meta">
+        <span data-i18n="drop.formats"></span>
+        <button type="button" data-sample-csv data-i18n="drop.sampleCsv">Pobierz przykładowy CSV</button>
+      </div>
+      <div class="alert" data-error role="alert" hidden><i class="ph ph-warning-circle" aria-hidden="true"></i><span></span></div>
+    </div>
+  </section>
+
+  <section class="wrap results" id="wyniki" aria-labelledby="res-title" hidden>
+    <div class="res-head">
+      <div>
+        <h2 id="res-title" data-i18n="res.title">Raport sprzedaży</h2>
+        <p class="period" data-period></p>
+        <p class="muted" data-file></p>
+      </div>
+      <div class="res-actions">
+        <button class="btn btn-ghost" type="button" data-pick><i class="ph ph-arrow-counter-clockwise" aria-hidden="true"></i><span data-i18n="res.again">Wczytaj inny plik</span></button>
+        <button class="btn btn-primary" type="button" data-download><i class="ph ph-microsoft-excel-logo" aria-hidden="true"></i><span data-i18n="res.download">Pobierz raport Excel</span></button>
+      </div>
+    </div>
+    <div class="kpis" data-kpis></div>
+    <div class="board">
+      <div class="card span2 chart reveal"><h3 data-i18n="chart.months">Przychód miesięcznie</h3><div data-months></div></div>
+      <div class="card reveal"><h3 data-i18n="fix.title">Co poprawiliśmy w danych</h3><ul class="fixes" data-fixes></ul></div>
+      <div class="card reveal"><h3 data-i18n="chart.channels">Kanały sprzedaży</h3><div class="rows" data-channels></div></div>
+      <div class="card span2 reveal"><h3 data-i18n="chart.products">Najlepiej sprzedające się produkty</h3><div data-products></div></div>
+    </div>
+  </section>
+
+  <section class="xl" id="excel" aria-labelledby="xl-title" hidden>
+    <div class="wrap">
+      <h2 id="xl-title" data-i18n="xl.title">Co jest w pliku Excel</h2>
+      <p class="sub muted" data-i18n="xl.sub"></p>
+      <div class="sheet">
+        <div class="fx"><b>fx</b><output data-fx></output></div>
+        <div class="grid-wrap" data-grid></div>
+        <div class="tabs" role="tablist" data-tabs></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap how" id="jak" aria-labelledby="how-title">
+    <h2 id="how-title" data-i18n="how.title">Jak to działa</h2>
+    <ul class="steps">
+      <li><i class="ph ph-columns" aria-hidden="true"></i><div><h3 data-i18n="how.1.t"></h3><p data-i18n="how.1.p"></p></div></li>
+      <li><i class="ph ph-magic-wand" aria-hidden="true"></i><div><h3 data-i18n="how.2.t"></h3><p data-i18n="how.2.p"></p></div></li>
+      <li><i class="ph ph-microsoft-excel-logo" aria-hidden="true"></i><div><h3 data-i18n="how.3.t"></h3><p data-i18n="how.3.p"></p></div></li>
+    </ul>
+  </section>
+
+  <div class="wrap">
+    <section class="offer" aria-labelledby="offer-title">
+      <div>
+        <h2 id="offer-title" data-i18n="offer.title">Potrzebujesz narzędzia pod swoje pliki?</h2>
+        <p data-i18n="offer.p"></p>
+      </div>
+      <a class="btn" data-portfolio href="#"><span data-i18n="offer.cta">Zobacz portfolio</span><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span data-i18n="footer.demo"></span>
+    <span data-i18n="footer.local"></span>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
+<script src="i18n.js" defer></script>
+<script src="core.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
