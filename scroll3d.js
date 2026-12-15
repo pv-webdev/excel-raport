@@ -1,5 +1,33 @@
 // Smooth scrolling (Lenis) + scroll-linked 3D for sections marked [data-depth]. Shared by all four sites.
 // Exposes window.scroll3d = { y, progress, velocity } for the WebGL scenes.
+// Also window.perf3d: weak devices get light 3D (pixel ratio 1, fewer particles). Phones that look strong but
+// still drop frames are caught by a short frame-time sample and switched to light on the fly. ?lite=1 / ?lite=0 force it.
+window.perf3d = (() => {
+  const q = new URLSearchParams(location.search).get("lite"), nav = navigator;
+  const weak = q === "1" || (q !== "0" && !!(nav.connection?.saveData || nav.deviceMemory <= 4 || nav.hardwareConcurrency <= 4));
+  const subs = [];
+  const api = {
+    lite: weak,
+    dpr: () => (api.lite ? 1 : Math.min(devicePixelRatio, 2)),
+    count: n => (api.lite ? Math.max(1, Math.round(n * 0.4)) : n),
+    onLite: fn => subs.push(fn), // called once, if a page that started full is switched to light later
+  };
+  if (!weak && q !== "0") {
+    const frames = [];
+    let prev = 0;
+    const sample = now => {
+      const d = now - prev;
+      if (prev && !document.hidden && d < 250) frames.push(d); // long gaps are a hidden tab, not a slow one
+      prev = now;
+      if (frames.length < 120) return requestAnimationFrame(sample);
+      frames.sort((a, b) => a - b);
+      if (frames[60] > 28) { api.lite = true; subs.forEach(fn => fn()); } // median under ~35 fps
+    };
+    setTimeout(() => requestAnimationFrame(sample), 2500); // after the first heavy frames (shaders, textures)
+  }
+  return api;
+})();
+
 (() => {
   const state = (window.scroll3d = { y: 0, progress: 0, velocity: 0 });
 
