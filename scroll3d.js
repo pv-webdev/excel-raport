@@ -3,13 +3,20 @@
 (() => {
   const state = (window.scroll3d = { y: 0, progress: 0, velocity: 0 });
 
-  // inner scroll areas keep native wheel scrolling
-  for (const el of document.querySelectorAll("dialog, .grid-wrap, .cart-body, pre, .raw, .clean, [data-native-scroll]")) el.setAttribute("data-lenis-prevent", "");
+  // the modal cart scrolls on its own; other boxes are handled by allowNestedScroll below.
+  // (Marking horizontal-only boxes like code blocks as "prevent" made the wheel skip Lenis there and the page jerked.)
+  for (const el of document.querySelectorAll("dialog")) el.setAttribute("data-lenis-prevent", "");
+  // boxes that only scroll sideways: overflow-x:auto silently makes overflow-y auto too, and Lenis then hands them
+  // the vertical wheel, so the page stops over them. Pin their vertical overflow.
+  const css = document.createElement("style");
+  css.textContent = "pre, .raw, .tabs, [style*='overflow-x'] { overflow-y: hidden; }";
+  document.head.append(css);
 
   let lenis = null;
   if (window.Lenis) {
-    // smooth even when the OS asks for reduced motion: it only ever follows the user's own scrolling
-    lenis = window.lenis = new Lenis({ autoRaf: true, lerp: 0.085, anchors: { offset: -84 }, respectReducedMotion: false });
+    // smooth even when the OS asks for reduced motion: it only ever follows the user's own scrolling.
+    // allowNestedScroll: a box under the pointer gets the wheel only if it can still scroll that way (e.g. the Excel sheet).
+    lenis = window.lenis = new Lenis({ autoRaf: true, lerp: 0.085, anchors: { offset: -84 }, respectReducedMotion: false, allowNestedScroll: true });
     document.documentElement.style.scrollBehavior = "auto"; // CSS smooth scrolling would fight Lenis
   }
 
