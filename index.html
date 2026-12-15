@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CSV → Excel: raport sprzedaży w 10 sekund</title>
 <meta name="description" content="Wrzuć eksport zamówień w CSV i pobierz gotowy raport sprzedaży w Excelu.">
-<meta name="theme-color" content="#07110c">
+<meta name="theme-color" content="#041a1c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%233ddc97%22/%3E%3Cpath d=%22M8 11h16M8 16h16M8 21h16M14 8v16%22 stroke=%22%2304120b%22 stroke-width=%222%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400..600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <style>
-/* One theme (dark) for the page; the spreadsheet preview stays paper-white like a real Excel file. */
+/* One deep theme: petrol teal with an acid-lime accent. The spreadsheet preview stays paper-white like a real Excel file. */
 :root {
-  --bg: #07110c; --surface: #0d1a13; --surface-2: #12231a; --line: #1e3428; --grid: #173025;
-  --ink: #e8f2ec; --muted: #93a89c; --accent: #3ddc97; --accent-ink: #04120b; --accent-soft: #123528;
+  --bg: #041a1c; --surface: #072629; --surface-2: #0a3034; --line: #134045; --grid: #0f3337;
+  --ink: #e6f4f1; --muted: #8fb6b0; --accent: #c8f53a; --accent-ink: #0b1a03; --accent-soft: #1f3a17; --teal: #2ec4b6;
   --bad: #ff7a66; --bad-soft: #3a1712; --warn: #f5b454;
   --sans: "Geist", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
   /* radius rule: buttons 12px, cards 22px, chips 8px */
@@ -59,12 +59,23 @@ img { display: block; max-width: 100%; height: auto; }
 .lang { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-btn); }
 .lang:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lang select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; font: 600 14px/1 var(--sans); cursor: pointer; outline: none; }
-.lang option { color: #07110c; background: #e8f2ec; }
+.lang option { color: #041a1c; background: #e6f4f1; }
 
 /* hero: coffee beans behind a deep green scrim */
 .hero { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--line); }
 .hero-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
-.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, var(--bg) 34%, rgb(7 17 12 / .86) 55%, rgb(7 17 12 / .55)), radial-gradient(60% 80% at 80% 40%, rgb(61 220 151 / .14), transparent); }
+.hero { background: radial-gradient(70% 90% at 78% 30%, rgb(46 196 182 / .22), transparent 60%), radial-gradient(50% 60% at 10% 100%, rgb(200 245 58 / .08), transparent), var(--bg); }
+.hero::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .35; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 56px 32px; mask-image: radial-gradient(80% 80% at 70% 40%, #000, transparent); -webkit-mask-image: radial-gradient(80% 80% at 70% 40%, #000, transparent); }
+.bars3d { position: relative; aspect-ratio: 1.05; }
+.bars3d canvas { position: absolute; inset: -6% -8% -4%; width: 116%; height: 110%; }
+.bars3d .legend3d { position: absolute; left: 4%; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13.5px; color: var(--muted); }
+.legend3d span { display: inline-flex; align-items: center; gap: 8px; }
+.legend3d i { width: 12px; height: 12px; border-radius: 3px; }
+.dropband { position: relative; z-index: 2; margin-top: -84px; padding-bottom: 24px; }
+.drop.wide { grid-template-columns: auto minmax(0, 1fr) auto; justify-items: start; align-items: center; text-align: left; gap: 6px 26px; padding: 30px 36px; }
+.drop.wide .drop-icon { grid-row: span 2; margin: 0; }
+.drop.wide .note { grid-row: span 2; grid-column: 3; margin: 0; max-width: 30ch; }
+[data-tilt] { transition: transform .5s var(--ease); will-change: transform; }
 .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 56px; align-items: center; min-height: min(calc(100dvh - 66px), 760px); padding-block: 64px; }
 .hero h1 { font-size: clamp(40px, 5.2vw, 72px); margin-top: 22px; }
 .hero h1 em { font-style: normal; color: var(--accent); display: block; }
@@ -195,10 +206,11 @@ table.xls td.pos { color: #0f7a55; } table.xls td.neg { color: #b42318; }
 .steps h3 { font-size: 21px; letter-spacing: -.02em; }
 .steps p { margin-top: 10px; color: var(--muted); }
 
-.offer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 28px; padding: 56px; margin-bottom: 96px; border-radius: var(--r-card); background: linear-gradient(120deg, #0f7a55, #0a4f38); }
+.offer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 28px; padding: 56px; margin-bottom: 96px; border-radius: var(--r-card); background: linear-gradient(120deg, #0d4f55, #062b2e); border: 1px solid var(--line); }
+.offer h2 em { font-style: normal; color: var(--accent); }
 .offer h2 { max-width: 18ch; }
-.offer p { margin-top: 14px; color: rgb(232 242 236 / .82); max-width: 56ch; font-size: 18px; }
-.offer .btn { background: var(--ink); color: var(--accent-ink); }
+.offer p { margin-top: 14px; color: rgb(230 244 241 / .82); max-width: 56ch; font-size: 18px; }
+.offer .btn { background: var(--accent); color: var(--accent-ink); }
 footer { padding: 28px 0 40px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 
@@ -219,7 +231,10 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 
 @media (max-width: 1000px) {
-  .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 40px; min-height: 0; padding-block: 56px 64px; }
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; min-height: 0; padding-block: 56px 96px; }
+  .bars3d { max-width: 560px; width: 100%; margin-inline: auto; }
+  .drop.wide { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  .drop.wide .drop-icon, .drop.wide .note { grid-row: auto; grid-column: auto; }
   .ba { grid-template-columns: minmax(0, 1fr); }
   .arrow span { transform: rotate(90deg); }
   .story { grid-template-columns: minmax(0, 1fr); }
@@ -269,8 +284,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 
 <main>
   <section class="hero" aria-labelledby="hero-title" style="padding:0">
-    <img class="hero-bg" src="https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=1800&h=1100&fit=crop&q=75&auto=format" alt="" width="1800" height="1100" fetchpriority="high">
-    <div class="wrap">
+        <div class="wrap">
       <div class="hero-copy">
         <span class="eyebrow"><i class="ph ph-lock-simple" aria-hidden="true"></i><span data-i18n="hero.eyebrow">Działa w przeglądarce</span></span>
         <h1 id="hero-title" data-i18n-html="hero.title">Z pliku CSV do <em>raportu w Excelu</em></h1>
@@ -280,13 +294,19 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
           <button class="btn btn-ghost" type="button" data-sample><i class="ph ph-coffee" aria-hidden="true"></i><span data-i18n="hero.sample">Wypróbuj na przykładzie</span></button>
         </div>
       </div>
-      <div>
-        <label class="drop" data-drop>
+      <div class="bars3d" data-bars3d aria-hidden="true">
+        <div class="legend3d" data-legend3d></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap dropband">
+        <label class="drop wide" data-drop data-tilt="2">
           <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain">
           <div data-idle style="display:contents">
             <span class="drop-icon" aria-hidden="true"><i class="ph ph-upload-simple"></i></span>
             <strong data-i18n="drop.title">Upuść plik CSV tutaj</strong>
-            <span class="muted" data-i18n="drop.or"></span>
+            <span class="muted" data-i18n="drop.or" style="grid-column:2"></span>
             <span class="note"><i class="ph ph-shield-check" aria-hidden="true"></i><span data-i18n="drop.note"></span></span>
           </div>
           <div class="loading" data-loading hidden>
@@ -300,9 +320,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
           <button type="button" data-sample-csv data-i18n="drop.sampleCsv">Pobierz przykładowy CSV</button>
         </div>
         <div class="alert" data-error role="alert" hidden><i class="ph ph-warning-circle" aria-hidden="true"></i><span></span></div>
-      </div>
-    </div>
-  </section>
+  </div>
 
   <section class="wrap results" id="wyniki" aria-labelledby="res-title" hidden>
     <div class="res-head">
@@ -344,12 +362,12 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
       <p data-i18n="ba.sub"></p>
     </div>
     <div class="ba reveal">
-      <div class="pane">
+      <div class="pane" data-tilt="3">
         <div class="pane-head"><b data-i18n="ba.before">Eksport z kasy i sklepu</b><span class="tag bad" data-ba-problems></span></div>
         <pre class="raw" data-ba-raw></pre>
       </div>
       <div class="arrow" aria-hidden="true"><span><i class="ph ph-arrow-right"></i></span></div>
-      <div class="pane">
+      <div class="pane" data-tilt="3">
         <div class="pane-head"><b data-i18n="ba.after">Po oczyszczeniu</b><span class="tag good" data-i18n="ba.ok">gotowe do Excela</span></div>
         <div style="overflow-x:auto"><table class="clean" data-ba-clean></table></div>
       </div>
@@ -405,5 +423,8 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 <script src="i18n.js" defer></script>
 <script src="core.js" defer></script>
 <script src="app.js" defer></script>
+<script src="tilt.js" defer></script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }</script>
+<script type="module" src="bars3d.js"></script>
 </body>
 </html>
