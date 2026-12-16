@@ -19,7 +19,7 @@
       if (q) {
         if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
         else field += c;
-      } else if (c === '"') q = true;
+      } else if (c === '"' && field === "") q = true;
       else if (c === d) { row.push(field); field = ""; }
       else if (c === "\n" || c === "\r") {
         if (c === "\r" && text[i + 1] === "\n") i++;
@@ -30,27 +30,30 @@
     return { delimiter: d, rows };
   }
 
-  /* numbers: "1 299,00 zł", "49.90", "1,299.00", "PLN 49,9" */
-  function parseNumber(raw) {
+  /* numbers: "1 299,00 zł", "49.90", "1,299.00", "PLN 49,9". dec: the file's decimal separator, if known */
+  function parseNumber(raw, dec) {
     if (typeof raw === "number") return raw;
     let s = String(raw ?? "").replace(/[\s  ]/g, "").replace(/[^\d,.\-]/g, "");
     if (!/\d/.test(s)) return NaN;
     const lc = s.lastIndexOf(","), ld = s.lastIndexOf(".");
     if (lc > -1 && ld > -1) s = lc > ld ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+    else if (dec && (lc > -1 || ld > -1)) s = lc > -1 ? (dec === "," ? s.replace(",", ".") : s.replace(/,/g, "")) : (dec === "." ? s : s.replace(/\./g, ""));
     else if (lc > -1) s = /^-?\d{1,3}(,\d{3}){2,}$/.test(s) ? s.replace(/,/g, "") : s.replace(/,/g, ".");
     else if (ld > -1 && /^-?\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replace(/\./g, "");
     const n = Number(s);
     return Number.isFinite(n) ? n : NaN;
   }
 
-  /* dates: ISO, dd.mm.yyyy, dd/mm/yyyy, dd-mm-yyyy, optional time. Returns "YYYY-MM-DD" or null */
-  function parseDate(raw) {
+  /* dates: ISO, dd.mm.yyyy, dd/mm/yyyy, dd-mm-yyyy, dd.mm.yy, optional time. mdy: month first (US exports).
+     Returns "YYYY-MM-DD" or null */
+  function parseDate(raw, mdy) {
     const s = String(raw ?? "").trim();
     let y, m, d, r;
     if ((r = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/))) [, y, m, d] = r;
-    else if ((r = s.match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{4})/))) [, d, m, y] = r;
+    else if ((r = s.match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{4}|\d{2})(?!\d)/))) [, d, m, y] = mdy ? [r[0], r[2], r[1], r[3]] : r;
     else return null;
     y = +y; m = +m; d = +d;
+    if (y < 100) y += 2000;
     const dt = new Date(Date.UTC(y, m - 1, d));
     if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
     return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -76,11 +79,13 @@
   function mapHeaders(headers) {
     const map = {}, used = new Set();
     const h = headers.map(norm);
-    for (const [key, raw] of Object.entries(SYNONYMS)) {
-      const list = raw.map(norm);
-      let idx = h.findIndex((x, i) => !used.has(i) && list.includes(x));
-      if (idx < 0) idx = h.findIndex((x, i) => !used.has(i) && list.some(s => s.length > 3 && x.startsWith(s)));
-      if (idx >= 0) { map[key] = idx; used.add(idx); }
+    for (const exact of [true, false]) {
+      for (const [key, raw] of Object.entries(SYNONYMS)) {
+        if (key in map) continue;
+        const list = raw.map(norm);
+        const idx = h.findIndex((x, i) => !used.has(i) && (exact ? list.includes(x) : list.some(s => s.length > 3 && x.startsWith(s))));
+        if (idx >= 0) { map[key] = idx; used.add(idx); }
+      }
     }
     const missing = ["date", "product"].filter(k => !(k in map));
     if (!("price" in map) && !("total" in map)) missing.push("price");
@@ -89,8 +94,10 @@
 
   const CANCELLED = ["anulowane", "anulowano", "anulowany", "cancelled", "canceled", "скасовано", "отменен", "отменено", "отменён"];
   const RETURNED = ["zwrot", "zwrocone", "zwrocono", "returned", "refunded", "return", "повернення", "возврат"];
+  const NEGATION = ["nie", "bez", "odrzucony", "odrzucono", "not", "no", "rejected", "denied", "не", "без", "відхилено", "отклонен", "отклонено"];
   function statusKind(raw) {
     const s = norm(raw);
+    if (s.split(" ").some(w => NEGATION.includes(w))) return "ok";
     if (CANCELLED.some(x => s.includes(norm(x)))) return "cancelled";
     if (RETURNED.some(x => s.includes(norm(x)))) return "returned";
     return "ok";
@@ -106,29 +113,38 @@
     const fixes = { dateFormats: 0, decimalComma: 0, currencyText: 0, duplicates: 0, cancelled: 0, emptyRows: 0, trimmed: 0 };
     const kept = [], rejected = [], seen = new Set();
     const get = (r, k) => (k in map ? String(r[map[k]] ?? "") : "");
+    const body = rows.slice(headerIdx + 1);
+    // decimal separator: whichever one is followed by 1-2 digits at the end of an amount
+    let dc = 0, dd = 0;
+    for (const r of body) for (const k of ["price", "total"]) { const v = get(r, k).replace(/[^\d,.]/g, ""); if (/,\d{1,2}$/.test(v)) dc++; else if (/\.\d{1,2}$/.test(v)) dd++; }
+    const dec = dc && !dd ? "," : dd && !dc ? "." : undefined;
+    // month first only when some second part is over 12 and no first part is (06/15/2026)
+    let firstMax = 0, secondMax = 0;
+    for (const r of body) { const x = get(r, "date").trim().match(/^(\d{1,2})[-./](\d{1,2})[-./]\d/); if (x) { firstMax = Math.max(firstMax, +x[1]); secondMax = Math.max(secondMax, +x[2]); } }
+    const mdy = secondMax > 12 && firstMax <= 12;
     for (let i = headerIdx + 1; i < rows.length; i++) {
       const r = rows[i], line = i + 1;
       if (!r.some(c => String(c).trim() !== "")) { fixes.emptyRows++; continue; }
-      const rawDate = get(r, "date"), date = parseDate(rawDate);
+      const rawDate = get(r, "date"), date = parseDate(rawDate, mdy);
       if (!date) { rejected.push({ line, reason: "date", raw: r.join(" | ") }); continue; }
       if (dateFormat(rawDate) !== "iso") fixes.dateFormats++;
       const product = get(r, "product").replace(/\s+/g, " ").trim();
       if (product !== get(r, "product")) fixes.trimmed++;
       if (!product) { rejected.push({ line, reason: "product", raw: r.join(" | ") }); continue; }
-      const rawQty = get(r, "qty"), qty = rawQty.trim() === "" ? 1 : parseNumber(rawQty);
+      const rawQty = get(r, "qty"), qty = rawQty.trim() === "" ? 1 : parseNumber(rawQty, dec);
       const rawPrice = get(r, "price"), rawTotal = get(r, "total");
       for (const v of [rawPrice, rawTotal]) {
         if (/\d,\d/.test(v)) fixes.decimalComma++;
         if (/zł|zl|pln|€|\$|грн|руб/i.test(v)) fixes.currencyText++;
       }
-      let price = parseNumber(rawPrice), total = parseNumber(rawTotal);
+      let price = parseNumber(rawPrice, dec), total = parseNumber(rawTotal, dec);
       if (!Number.isFinite(total) && Number.isFinite(price) && Number.isFinite(qty)) total = price * qty;
       if (!Number.isFinite(price) && Number.isFinite(total) && qty) price = total / qty;
       if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(total) || total < 0) { rejected.push({ line, reason: "amount", raw: r.join(" | ") }); continue; }
       const kind = statusKind(get(r, "status"));
       if (kind === "cancelled") { fixes.cancelled++; rejected.push({ line, reason: "cancelled", raw: r.join(" | ") }); continue; }
       const order = get(r, "order").trim() || `#${line}`;
-      const key = [order, product, qty, total.toFixed(2), date].join("\u0001");
+      const key = ["order" in map ? order : "", product, qty, total.toFixed(2), date].join("\u0001");
       if (seen.has(key)) { fixes.duplicates++; rejected.push({ line, reason: "duplicate", raw: r.join(" | ") }); continue; }
       seen.add(key);
       kept.push({

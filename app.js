@@ -34,6 +34,8 @@ fileInput.addEventListener("change", () => { if (fileInput.files[0]) readFile(fi
 ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) readFile(f); });
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => { if (drop.contains(e.target)) return; e.preventDefault(); const f = e.dataTransfer?.files[0]; if (f) readFile(f); });
 $$("[data-sample]").forEach(b => b.addEventListener("click", () => process(Core.makeSample(), "palarnia-ziarno-zamowienia.csv")));
 $("[data-sample-csv]").addEventListener("click", () => {
   // BOM so Excel opens Polish characters correctly
@@ -75,6 +77,7 @@ async function process(text, name) {
   await renderAll();
   // the 3D chart in the hero rebuilds itself from this file (bars3d.js)
   dispatchEvent(new CustomEvent("csvxl:data", { detail: res.kept }));
+  setLoading(false);
   // if the chart is on screen, let the visitor watch their data grow before moving to the results
   const chart = $("[data-bars3d]")?.getBoundingClientRect();
   if (chart && chart.bottom > 80 && chart.top < innerHeight) {
@@ -98,7 +101,7 @@ async function renderAll() {
     ["kpi.orders", num(agg.orders), "", ""],
     ["kpi.aov", money(agg.aov), "", ""],
     ["kpi.returns", pct(agg.returnRate), t("kpi.returnsSub", { n: num(agg.returnOrders), v: money(agg.returnsValue, { maximumFractionDigits: 0 }) }), ""],
-  ].map(([k, v, sub, cls]) => `<div class="kpi reveal ${cls}"><span>${t(k)}</span><strong>${v}</strong>${sub ? `<small>${sub}</small>` : ""}</div>`).join("");
+  ].map(([k, v, sub, cls]) => `<div class="kpi ${cls}"><span>${t(k)}</span><strong>${v}</strong>${sub ? `<small>${sub}</small>` : ""}</div>`).join("");
 
   renderMonths(agg.months);
   const maxCh = agg.channels[0]?.revenue || 1;
@@ -148,7 +151,7 @@ function buildWorkbook({ res, agg, name }) {
   const ws = wb.addWorksheet(S.sum, { views: [{ showGridLines: false }] });
   const wd = wb.addWorksheet(S.data, { views: [{ state: "frozen", ySplit: 1 }] });
   const wr = wb.addWorksheet(S.rej, { views: [{ state: "frozen", ySplit: 1 }] });
-  const D = ref(S.data), N = ROWS_IN_FORMULAS;
+  const D = ref(S.data), N = Math.max(ROWS_IN_FORMULAS, res.kept.length + 2);
   const head = (row) => row.eachCell(c => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.accent } }; c.font = { bold: true, color: { argb: C.white } }; c.alignment = { vertical: "middle" }; });
 
   /* data sheet */

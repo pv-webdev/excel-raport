@@ -11,6 +11,15 @@ const COLORS = [0xc8f53a, 0x2ec4b6, 0xe6f4f1, 0xff9f6e];
 const LOCALE = () => ({ pl: "pl-PL", en: "en-GB", uk: "uk-UA", ru: "ru-RU" }[document.documentElement.lang] || "pl-PL");
 
 // rows -> last 12 months x top 4 channels
+// frees GPU memory of a group being thrown away; shared geometries and materials are skipped
+function disposeTree(root, keep = []) {
+  root.traverse(o => {
+    if (o.isSprite) { o.material.map?.dispose(); o.material.dispose(); return; } // sprites share one internal geometry
+    if (o.geometry && !keep.includes(o.geometry)) o.geometry.dispose();
+    for (const m of [].concat(o.material || [])) if (!keep.includes(m)) { m.map?.dispose(); m.dispose(); }
+  });
+}
+
 function toGrid(rows) {
   const ok = rows.filter(r => r.kind === "ok");
   const months = [...new Set(ok.map(r => r.month))].sort().slice(-12);
@@ -39,7 +48,7 @@ function start(host) {
   renderer.toneMapping = THREE.NeutralToneMapping;
 
   const scene = new THREE.Scene();
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); }
   scene.environmentIntensity = 0.55;
   scene.fog = new THREE.Fog(0x041a1c, 13, 32);
   const FOV = 30, CAM_Z = 15;
@@ -61,7 +70,7 @@ function start(host) {
   // build (or rebuild) the chart from a grid
   function build(d) {
     data = d;
-    if (inner) chart.remove(inner);
+    if (inner) { chart.remove(inner); disposeTree(inner, [barGeo, ...mats]); } // old slab, grid and labels
     inner = new THREE.Group();
     chart.add(inner);
     const { months, channels, grid } = d;
