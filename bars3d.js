@@ -201,10 +201,17 @@ function start(host) {
     return t;
   }
   let show = null, pendingGrid = null;
+  function endShow() {
+    if (!show) return;
+    for (const R of show.rows) { R.m.removeFromParent(); R.mat.map.dispose(); R.mat.dispose(); }
+    show = null;
+    if (pendingGrid && !outgoing) { outgoing = { bars, t: 0, next: pendingGrid }; pendingGrid = null; }
+  }
   function startShow(list) {
+    endShow(); // a new file while the last one is still flying: clear it first (its rows stayed on screen)
     const r = host.getBoundingClientRect(), dz = document.querySelector("[data-drop]")?.getBoundingClientRect();
     if (!list.length || r.bottom < 80 || r.top > innerHeight * 0.8) return; // not on screen: the chart just rebuilds
-    const k = worldPerPx(), wPx = Math.min(r.width * 0.95, 600), gap = 10;
+    const k = worldPerPx(), wPx = Math.min(r.width * 0.95, 600, innerWidth - 32), gap = 10;
     const from = dz ? onPlane(dz.left + dz.width / 2, dz.top + dz.height / 2) : onPlane(r.left + r.width / 2, r.bottom);
     show = { t: 0, rows: list.map((row, i) => {
       const mat = new THREE.MeshBasicMaterial({ map: rowTex(row.raw, row.kind === "ok" ? "ok" : "bad"), transparent: true, toneMapped: false, depthTest: false, fog: false });
@@ -212,7 +219,6 @@ function start(host) {
       m.renderOrder = 10;
       m.scale.set(wPx * k, (wPx / 13.8) * k, 1);
       const to = onPlane(r.left + r.width / 2, r.top + r.height * 0.1 + i * (wPx / 13.8 + gap));
-      to.z = 1.5;
       m.position.copy(from);
       scene.add(m);
       return { m, mat, row, from: from.clone(), to, base: m.scale.clone(), delay: i * 0.06, spin: (Math.random() - 0.5) * 0.9, at: 0.75 + i * 0.11, i };
@@ -242,11 +248,7 @@ function start(host) {
         if (c > 0) { R.m.position.lerp(chart.position, c); R.m.scale.copy(R.base).multiplyScalar(1 - c * 0.92); R.mat.opacity = 1 - c * 0.6; }
       }
     }
-    if (T > 2.9) {
-      for (const R of show.rows) { R.m.removeFromParent(); R.mat.map.dispose(); R.mat.dispose(); }
-      show = null;
-      if (pendingGrid && !outgoing) { outgoing = { bars, t: 0, next: pendingGrid }; pendingGrid = null; }
-    }
+    if (T > 2.9) endShow();
   }
 
   const pace = reduce ? 0.6 : 1; // calmer, not frozen, with reduced motion

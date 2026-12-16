@@ -96,13 +96,14 @@ function showRows(parsed, res) {
   const head = parsed.rows.findIndex(r => r.some(c => String(c).trim() !== ""));
   const byLine = new Map(res.kept.map(r => [r.line, r])), dropped = new Set(res.rejected.map(r => r.line));
   const out = [];
-  for (let i = head + 1; i < parsed.rows.length && out.length < 8; i++) {
+  for (let i = head + 1; i < parsed.rows.length && out.length < (innerWidth < 640 ? 6 : 8); i++) {
     const cells = parsed.rows[i];
     if (!cells.some(c => String(c).trim() !== "")) continue;
     const raw = cells.join(parsed.delimiter === "\t" ? "  " : parsed.delimiter), k = byLine.get(i + 1);
     if (k) {
       const fixed = `${k.date} · ${k.product} · ${k.total.toFixed(2)}`;
-      out.push({ raw, fixed, kind: raw.includes(k.date) && !/zł|zl|pln|\d,\d|\s{2,}/i.test(raw) ? "ok" : "fix" });
+      const messy = cells.some(c => /zł|zl\b|pln/i.test(c) || /\d,\d/.test(c) || /^\s|\s$|\s{2,}/.test(c));
+      out.push({ raw, fixed, kind: cells.includes(k.date) && !messy ? "ok" : "fix" });
     } else if (dropped.has(i + 1)) out.push({ raw, kind: "drop" });
   }
   return out;
