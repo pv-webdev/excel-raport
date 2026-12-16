@@ -85,6 +85,7 @@ img { display: block; max-width: 100%; height: auto; }
 .dropband { position: relative; z-index: 2; margin-top: -84px; padding-bottom: 24px; }
 .drop.wide { grid-template-columns: auto minmax(0, 1fr) auto; justify-items: start; align-items: center; text-align: left; gap: 6px 26px; padding: 30px 36px; }
 .drop.wide .drop-icon { grid-row: span 2; margin: 0; }
+.drop.wide .drop-or { grid-column: 2; }
 .drop.wide .note { grid-row: span 2; grid-column: 3; margin: 0; max-width: 30ch; }
 [data-tilt] { transition: transform .5s var(--ease); will-change: transform; }
 .tip3d { position: fixed; left: 0; top: 0; z-index: 30; display: grid; gap: 2px; padding: 10px 14px; border-radius: 12px; background: rgb(7 38 41 / .92); border: 1px solid var(--line); box-shadow: 0 20px 40px -16px rgb(0 0 0 / .7); font-size: 13px; color: var(--muted); pointer-events: none; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
@@ -247,7 +248,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; min-height: 0; padding-block: 56px 96px; }
   .bars3d { max-width: 560px; width: 100%; margin-inline: auto; }
   .drop.wide { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
-  .drop.wide .drop-icon, .drop.wide .note { grid-row: auto; grid-column: auto; }
+  .drop.wide .drop-icon, .drop.wide .note, .drop.wide .drop-or { grid-row: auto; grid-column: auto; }
   .ba { grid-template-columns: minmax(0, 1fr); }
   .arrow span { transform: rotate(90deg); }
   .story { grid-template-columns: minmax(0, 1fr); }
@@ -327,7 +328,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
           <div data-idle style="display:contents">
             <span class="drop-icon" aria-hidden="true"><i class="ph ph-upload-simple"></i></span>
             <strong data-i18n="drop.title">Upuść plik CSV tutaj</strong>
-            <span class="muted" data-i18n="drop.or" style="grid-column:2"></span>
+            <span class="muted drop-or" data-i18n="drop.or"></span>
             <span class="note"><i class="ph ph-shield-check" aria-hidden="true"></i><span data-i18n="drop.note"></span></span>
           </div>
           <div class="loading" data-loading hidden>
