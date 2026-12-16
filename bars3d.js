@@ -10,7 +10,6 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 const COLORS = [0xc8f53a, 0x2ec4b6, 0xe6f4f1, 0xff9f6e];
 const LOCALE = () => ({ pl: "pl-PL", en: "en-GB", uk: "uk-UA", ru: "ru-RU" }[document.documentElement.lang] || "pl-PL");
 
-// rows -> last 12 months x top 4 channels
 // frees GPU memory of a group being thrown away; shared geometries and materials are skipped
 function disposeTree(root, keep = []) {
   root.traverse(o => {
@@ -20,6 +19,7 @@ function disposeTree(root, keep = []) {
   });
 }
 
+// rows -> last 12 months x top 4 channels
 function toGrid(rows) {
   const ok = rows.filter(r => r.kind === "ok");
   const months = [...new Set(ok.map(r => r.month))].sort().slice(-12);
@@ -130,7 +130,8 @@ function start(host) {
   addEventListener("csvxl:data", e => {
     const next = toGrid(e.detail);
     if (!next.months.length) return;
-    outgoing = { bars, t: 0, next }; // old bars sink into the sheet, then the visitor's data grows out of it
+    // old bars sink into the sheet, then the visitor's data grows out of it (after the rows fly in, if they are flying)
+    if (show) pendingGrid = next; else outgoing = { bars, t: 0, next };
   });
 
   // spreadsheet cells floating down the page
@@ -177,6 +178,77 @@ function start(host) {
     return camera.position.clone().addScaledVector(ray, -camera.position.z / ray.z);
   };
 
+  // the visitor's file in 3D: its first lines burst out of the drop zone, bad ones turn red, get fixed (or fall out),
+  // then they fly into the chart, which rebuilds from them
+  const rowGeo = new THREE.PlaneGeometry(1, 1);
+  const STYLE = {
+    ok: ["rgba(9,48,52,.92)", "#2ec4b6", "#d8f3ef"], bad: ["rgba(110,22,24,.92)", "#ff6b6b", "#ffd6d6"],
+    fixed: ["rgba(36,58,10,.94)", "#c8f53a", "#efffc2"], drop: ["rgba(60,14,16,.9)", "#ff6b6b", "#c99"],
+  };
+  function rowTex(text, kind) {
+    const c = document.createElement("canvas");
+    c.width = 1024; c.height = 74;
+    const g = c.getContext("2d"), [bg, strip, ink] = STYLE[kind];
+    g.fillStyle = bg; g.beginPath(); g.roundRect(0, 0, 1024, 74, 14); g.fill();
+    g.fillStyle = strip; g.fillRect(0, 0, 10, 74);
+    g.font = "600 30px ui-monospace, Consolas, 'Courier New', monospace"; g.fillStyle = ink; g.textBaseline = "middle";
+    const s = (kind === "fixed" ? "✓ " : "") + text;
+    g.fillText(s.length > 56 ? s.slice(0, 55) + "…" : s, 28, 39);
+    if (kind === "drop") { g.strokeStyle = strip; g.lineWidth = 3; g.beginPath(); g.moveTo(24, 39); g.lineTo(Math.min(1000, 28 + g.measureText(s).width), 39); g.stroke(); }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  }
+  let show = null, pendingGrid = null;
+  function startShow(list) {
+    const r = host.getBoundingClientRect(), dz = document.querySelector("[data-drop]")?.getBoundingClientRect();
+    if (!list.length || r.bottom < 80 || r.top > innerHeight * 0.8) return; // not on screen: the chart just rebuilds
+    const k = worldPerPx(), wPx = Math.min(r.width * 0.95, 600), gap = 10;
+    const from = dz ? onPlane(dz.left + dz.width / 2, dz.top + dz.height / 2) : onPlane(r.left + r.width / 2, r.bottom);
+    show = { t: 0, rows: list.map((row, i) => {
+      const mat = new THREE.MeshBasicMaterial({ map: rowTex(row.raw, row.kind === "ok" ? "ok" : "bad"), transparent: true, toneMapped: false, depthTest: false, fog: false });
+      const m = new THREE.Mesh(rowGeo, mat);
+      m.renderOrder = 10;
+      m.scale.set(wPx * k, (wPx / 13.8) * k, 1);
+      const to = onPlane(r.left + r.width / 2, r.top + r.height * 0.1 + i * (wPx / 13.8 + gap));
+      to.z = 1.5;
+      m.position.copy(from);
+      scene.add(m);
+      return { m, mat, row, from: from.clone(), to, base: m.scale.clone(), delay: i * 0.06, spin: (Math.random() - 0.5) * 0.9, at: 0.75 + i * 0.11, i };
+    }) };
+  }
+  addEventListener("csvxl:rows", e => startShow(e.detail));
+  const ease3 = x => 1 - (1 - x) ** 3, clamp01 = x => Math.min(1, Math.max(0, x));
+  function playShow(dt) {
+    const T = (show.t += dt);
+    if (T > 1.85 && pendingGrid && !outgoing) { outgoing = { bars, t: 0, next: pendingGrid }; pendingGrid = null; }
+    for (const R of show.rows) {
+      const a = ease3(clamp01((T - R.delay) / 0.55));
+      R.m.position.lerpVectors(R.from, R.to, a);
+      R.m.position.y += Math.sin(a * Math.PI) * 0.5; // a little arc out of the drop zone
+      R.m.rotation.z = R.spin * (1 - a);
+      if (T > R.at && !R.swapped) { // the fix: flips over and comes back clean, or is struck through and falls out
+        R.swapped = true;
+        if (R.row.kind !== "ok") { R.mat.map.dispose(); R.mat.map = rowTex(R.row.kind === "fix" ? R.row.fixed : R.row.raw, R.row.kind === "fix" ? "fixed" : "drop"); }
+      }
+      if (R.row.kind === "fix" && R.swapped) R.m.rotation.x = Math.PI * 2 * ease3(clamp01((T - R.at) / 0.45));
+      if (R.row.kind === "drop" && R.swapped) {
+        const f = clamp01((T - R.at - 0.15) / 0.7);
+        R.m.position.y -= f * f * 3.5; R.m.rotation.z = f * 0.6 * (R.i % 2 ? 1 : -1); R.mat.opacity = 1 - f;
+      }
+      if (R.row.kind !== "drop") { // into the chart
+        const c = ease3(clamp01((T - 1.85 - R.i * 0.05) / 0.5));
+        if (c > 0) { R.m.position.lerp(chart.position, c); R.m.scale.copy(R.base).multiplyScalar(1 - c * 0.92); R.mat.opacity = 1 - c * 0.6; }
+      }
+    }
+    if (T > 2.9) {
+      for (const R of show.rows) { R.m.removeFromParent(); R.mat.map.dispose(); R.mat.dispose(); }
+      show = null;
+      if (pendingGrid && !outgoing) { outgoing = { bars, t: 0, next: pendingGrid }; pendingGrid = null; }
+    }
+  }
+
   const pace = reduce ? 0.6 : 1; // calmer, not frozen, with reduced motion
   let t = 0, last = performance.now();
   renderer.setAnimationLoop(now => {
@@ -211,6 +283,8 @@ function start(host) {
         b.scale.y = Math.max(0.001, b.userData.h * (1 - (1 - g) ** 3) * (1 - hp * 0.65));
       }
     }
+
+    if (show) playShow(dt / pace); // the show runs at full speed
 
     // hover: grow the bar under the pointer a little and say what it is
     let hit = null;

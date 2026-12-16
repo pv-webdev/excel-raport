@@ -148,7 +148,7 @@
       if (seen.has(key)) { fixes.duplicates++; rejected.push({ line, reason: "duplicate", raw: r.join(" | ") }); continue; }
       seen.add(key);
       kept.push({
-        date, month: date.slice(0, 7), order, product, qty,
+        line, date, month: date.slice(0, 7), order, product, qty,
         price: Math.round(price * 100) / 100, total: Math.round(total * 100) / 100,
         channel: get(r, "channel").trim() || "-", kind,
       });

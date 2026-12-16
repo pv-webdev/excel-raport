@@ -66,7 +66,7 @@ async function readFile(file) {
 async function process(text, name) {
   errBox.hidden = true;
   if (!text.trim()) return showError(t("err.empty"));
-  const res = Core.clean(Core.parseCSV(text).rows);
+  const parsed = Core.parseCSV(text), res = Core.clean(parsed.rows);
   if (res.error === "empty") return showError(t("err.empty"));
   if (res.error === "columns") {
     return showError(t("err.columns", { cols: res.missing.map(k => t("col." + k)).join(", "), headers: res.headers.filter(Boolean).join(", ") || "-" }));
@@ -75,6 +75,8 @@ async function process(text, name) {
   const agg = Core.aggregate(res.kept);
   current = { name, res, agg };
   await renderAll();
+  // the hero's 3D shows the first lines of this file breaking apart, getting fixed and flying into the chart
+  dispatchEvent(new CustomEvent("csvxl:rows", { detail: showRows(parsed, res) }));
   // the 3D chart in the hero rebuilds itself from this file (bars3d.js)
   dispatchEvent(new CustomEvent("csvxl:data", { detail: res.kept }));
   setLoading(false);
@@ -82,11 +84,28 @@ async function process(text, name) {
   const chart = $("[data-bars3d]")?.getBoundingClientRect();
   if (chart && chart.bottom > 80 && chart.top < innerHeight) {
     const y0 = scrollY;
-    await new Promise(r => setTimeout(r, 1600));
+    await new Promise(r => setTimeout(r, 3000)); // the 3D show of the file takes ~2.8 s
     if (Math.abs(scrollY - y0) > 60) return; // the visitor scrolled on their own meanwhile: don't pull the page
   }
   if (window.lenis) window.lenis.scrollTo("#wyniki", { offset: -80 });
   else $("#wyniki").scrollIntoView({ behavior: "smooth" });
+}
+
+/* first data lines of the file, as written and as cleaned: ok, fixed or dropped */
+function showRows(parsed, res) {
+  const head = parsed.rows.findIndex(r => r.some(c => String(c).trim() !== ""));
+  const byLine = new Map(res.kept.map(r => [r.line, r])), dropped = new Set(res.rejected.map(r => r.line));
+  const out = [];
+  for (let i = head + 1; i < parsed.rows.length && out.length < 8; i++) {
+    const cells = parsed.rows[i];
+    if (!cells.some(c => String(c).trim() !== "")) continue;
+    const raw = cells.join(parsed.delimiter === "\t" ? "  " : parsed.delimiter), k = byLine.get(i + 1);
+    if (k) {
+      const fixed = `${k.date} · ${k.product} · ${k.total.toFixed(2)}`;
+      out.push({ raw, fixed, kind: raw.includes(k.date) && !/zł|zl|pln|\d,\d|\s{2,}/i.test(raw) ? "ok" : "fix" });
+    } else if (dropped.has(i + 1)) out.push({ raw, kind: "drop" });
+  }
+  return out;
 }
 
 async function renderAll() {
