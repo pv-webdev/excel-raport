@@ -8,13 +8,12 @@ Narzędzie w przeglądarce: wrzucasz eksport zamówień z Allegro, sklepu albo k
 
 ## Co potrafi
 
-- Rozpoznaje kolumny po nazwach po polsku, angielsku, ukraińsku i rosyjsku; separator `;`, `,` albo tabulator
+- Sam rozpoznaje kolumny po nazwach, w dowolnej kolejności; separator `;`, `,` albo tabulator
 - Czyta pliki UTF-8 i Windows-1250 (domyślny zapis CSV w polskim Excelu)
 - Naprawia dane: różne formaty dat, przecinki w kwotach, dopiski „zł”, spacje w nazwach, duplikaty, anulowane zamówienia
 - Pokazuje, co poprawiło, a wiersze z błędami odkłada do osobnego arkusza
 - Excel z trzema arkuszami: podsumowanie **na formułach** (po dopisaniu wierszy przelicza się samo), dane z filtrami, wiersze odrzucone
 - Podgląd arkusza w przeglądarce renderowany z wygenerowanego pliku, z paskiem formuły
-- 4 języki interfejsu i raportu
 
 ## Jakość
 
