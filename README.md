@@ -22,7 +22,7 @@ Narzędzie w przeglądarce: wrzucasz eksport zamówień z Allegro, sklepu albo k
 
 ## Uruchomienie
 
-Strona statyczna: `python -m http.server`, potem http://localhost:8000. Zależności (ExcelJS, fonty, ikony) ładują się z CDN.
+Strona statyczna: `python -m http.server`, potem http://localhost:8000. Zależności (ExcelJS, Three.js, fonty) są w repozytorium, a CSP zabrania stronie wysyłać dane gdziekolwiek. Fonty w `fonts/` mają własne licencje.
 
 ---
 

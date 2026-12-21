@@ -200,6 +200,10 @@ function buildWorkbook({ res, agg, name }) {
   head(wr.getRow(1));
   wr.autoFilter = { from: "A1", to: "C1" };
 
+  // sum of a data column where another column equals the label in A<row>. "=" inside SUMPRODUCT compares text as it is;
+  // SUMIFS would read *, ? and a leading > in a name as a pattern, and "2026-06" as a date
+  const sumWhere = (sum, by, row) => `SUMPRODUCT((${D}$${by}$2:$${by}$${N}=$A${row})*(${D}$H$2:$H$${N}=${q(OK)})*${D}$${sum}$2:$${sum}$${N})`;
+
   /* summary sheet: formulas, with results filled in so viewers that don't recalc still show numbers */
   ws.columns = [{ width: 38 }, { width: 18 }, { width: 15 }, { width: 15 }];
   const uniq = status => `SUMPRODUCT((${D}$H$2:$H$${N}=${q(status)})/COUNTIFS(${D}$B$2:$B$${N},${D}$B$2:$B$${N}&"",${D}$H$2:$H$${N},${D}$H$2:$H$${N}&""))`;
@@ -234,8 +238,7 @@ function buildWorkbook({ res, agg, name }) {
   agg.months.forEach((m, i) => {
     const prev = agg.months[i - 1];
     put(`A${row}`, m.key);
-    // SUMPRODUCT with "=" compares text exactly; SUMIFS could read "2026-06" as a date
-    put(`B${row}`, { formula: `SUMPRODUCT((${D}$I$2:$I$${N}=$A${row})*(${D}$H$2:$H$${N}=${q(OK)})*${D}$G$2:$G$${N})`, result: m.revenue }, ZL);
+    put(`B${row}`, { formula: sumWhere("G", "I", row), result: m.revenue }, ZL);
     put(`C${row}`, { formula: `SUMPRODUCT((${D}$I$2:$I$${N}=$A${row})*(${D}$H$2:$H$${N}=${q(OK)})/COUNTIFS(${D}$B$2:$B$${N},${D}$B$2:$B$${N}&"",${D}$H$2:$H$${N},${D}$H$2:$H$${N}&""))`, result: m.orders }, "0");
     if (prev) put(`D${row}`, { formula: `IF(B${row - 1}=0,"",B${row}/B${row - 1}-1)`, result: prev.revenue ? m.revenue / prev.revenue - 1 : "" }, PCT);
     row++;
@@ -253,7 +256,7 @@ function buildWorkbook({ res, agg, name }) {
   const cStart = row;
   for (const c of agg.channels) {
     put(`A${row}`, c.key);
-    put(`B${row}`, { formula: `SUMIFS(${D}$G:$G,${D}$D:$D,$A${row},${D}$H:$H,${q(OK)})`, result: c.revenue }, ZL);
+    put(`B${row}`, { formula: sumWhere("G", "D", row), result: c.revenue }, ZL);
     put(`C${row}`, { formula: `IF($B$7=0,0,B${row}/$B$7)`, result: c.revenue / agg.revenue }, PCT);
     row++;
   }
@@ -262,11 +265,10 @@ function buildWorkbook({ res, agg, name }) {
   row++;
   section(row++, t("x.top"));
   tableHead(row++, [t("x.product"), t("x.qty"), t("x.revenue")]);
-  // shortcut: SUMIFS treats * and ? in product names as wildcards; fine for normal catalogue names, escape with ~ if a client's names use them
   for (const p of agg.products.slice(0, 10)) {
     put(`A${row}`, p.product ?? p.key);
-    put(`B${row}`, { formula: `SUMIFS(${D}$E:$E,${D}$C:$C,$A${row},${D}$H:$H,${q(OK)})`, result: p.qty }, "0");
-    put(`C${row}`, { formula: `SUMIFS(${D}$G:$G,${D}$C:$C,$A${row},${D}$H:$H,${q(OK)})`, result: p.revenue }, ZL);
+    put(`B${row}`, { formula: sumWhere("E", "C", row), result: p.qty }, "0");
+    put(`C${row}`, { formula: sumWhere("G", "C", row), result: p.revenue }, ZL);
     row++;
   }
   return wb;

@@ -2,6 +2,8 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CSV → Excel: raport sprzedaży w 10 sekund</title>
 <meta name="description" content="Wrzuć eksport zamówień w CSV i pobierz gotowy raport sprzedaży w Excelu.">
@@ -17,12 +19,17 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#041a1c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23c8f53a%22/%3E%3Cpath d=%22M8 11h16M8 16h16M8 21h16M14 8v16%22 stroke=%22%23041a1c%22 stroke-width=%222%22/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://images.unsplash.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&family=Geist+Mono:wght@400..600&display=swap">
-<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" integrity="sha384-6p9AefaqUhEVheRlj1mpAkbngHXy9mbYMrIdcIt4Jlc9lOLIablJq3bBsLOjGwZ7" crossorigin="anonymous">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.css" integrity="sha384-gvLq/iOMNnPchdosgVym5huSVkKipHCQaqSw2Eg0V52Mzmlf169ZOsXcNc2cNu8x" crossorigin="anonymous">
+<link rel="canonical" href="https://pv-webdev.github.io/excel-raport/">
+<link rel="preload" as="font" type="font/woff2" href="fonts/geist-latin.woff2" crossorigin>
 <style>
+@font-face { font-family: "Geist"; font-weight: 400 800; font-display: swap; src: url("fonts/geist-latin.woff2") format("woff2"); unicode-range: U+0020-007E, U+00A0-017F, U+0218-021B, U+2010-2027, U+2030, U+2039-203A, U+20AC, U+2122, U+2190-2193, U+2212, U+2248, U+2260, U+2264-2265; }
+@font-face { font-family: "Geist"; font-weight: 400 800; font-display: swap; src: url("fonts/geist-cyr.woff2") format("woff2"); unicode-range: U+0400-045F, U+0490-0491, U+20B4, U+2116; }
+@font-face { font-family: "Geist Mono"; font-weight: 400 600; font-display: swap; src: url("fonts/geist-mono-latin.woff2") format("woff2"); unicode-range: U+0020-007E, U+00A0-017F, U+0218-021B, U+2010-2027, U+2030, U+2039-203A, U+20AC, U+2122, U+2190-2193, U+2212, U+2248, U+2260, U+2264-2265; }
+@font-face { font-family: "Geist Mono"; font-weight: 400 600; font-display: swap; src: url("fonts/geist-mono-cyr.woff2") format("woff2"); unicode-range: U+0400-045F, U+0490-0491, U+20B4, U+2116; }
+@font-face { font-family: "Phosphor"; font-display: block; src: url("fonts/icons.woff2") format("woff2"); }
+.ph { font-family: "Phosphor" !important; font-style: normal; font-weight: 400; line-height: 1; speak: never; text-transform: none; -webkit-font-smoothing: antialiased; }
+.ph-arrow-counter-clockwise::before { content: "\e038"; } .ph-arrow-right::before { content: "\e06c"; } .ph-arrow-up-right::before { content: "\e092"; } .ph-check-circle::before { content: "\e184"; } .ph-coffee::before { content: "\e1c2"; } .ph-columns::before { content: "\e546"; } .ph-file-csv::before { content: "\eb1c"; } .ph-globe::before { content: "\e288"; } .ph-lock-simple::before { content: "\e308"; } .ph-magic-wand::before { content: "\e6b6"; } .ph-microsoft-excel-logo::before { content: "\eb6c"; } .ph-play::before { content: "\e3d0"; } .ph-shield-check::before { content: "\e40c"; } .ph-table::before { content: "\e476"; } .ph-upload-simple::before { content: "\e4c0"; } .ph-warning::before { content: "\e4e0"; } .ph-warning-circle::before { content: "\e4e2"; }
+html.lenis, html.lenis body { height: auto; } .lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; } .lenis [data-lenis-prevent], .lenis [data-lenis-prevent-wheel], .lenis [data-lenis-prevent-touch], .lenis [data-lenis-prevent-vertical], .lenis [data-lenis-prevent-horizontal] { overscroll-behavior: contain; } .lenis.lenis-smooth iframe { pointer-events: none; } .lenis.lenis-autoToggle { transition-property: overflow; transition-duration: 1ms; transition-behavior: allow-discrete; }
 /* One deep theme: petrol teal with an acid-lime accent. The spreadsheet preview stays paper-white like a real Excel file. */
 :root {
   --bg: #041a1c; --surface: #072629; --surface-2: #0a3034; --line: #134045; --grid: #0f3337;
@@ -34,6 +41,8 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+.skip { position: fixed; left: 16px; top: -80px; z-index: 60; padding: 14px 20px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 600; text-decoration: none; }
+.skip:focus { top: 12px; }
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; scroll-padding-top: 80px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
@@ -57,7 +66,7 @@ img { display: block; max-width: 100%; height: auto; }
 .btn-ghost { background: color-mix(in srgb, var(--ink) 6%, transparent); border-color: var(--line); color: var(--ink); }
 .btn-ghost:hover { border-color: var(--muted); }
 .btn[disabled] { opacity: .6; cursor: progress; }
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font: 500 13px/1 var(--mono); }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font: 500 13px/1.35 var(--mono); }
 
 /* header */
 .top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
@@ -67,7 +76,7 @@ img { display: block; max-width: 100%; height: auto; }
 .nav { display: flex; gap: 24px; margin-right: auto; }
 .nav a { color: var(--muted); text-decoration: none; font-weight: 500; font-size: 15px; transition: color .2s; }
 .nav a:hover { color: var(--ink); }
-.lang { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-btn); }
+.lang { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-btn); }
 .lang:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lang select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit; font: 600 14px/1 var(--sans); cursor: pointer; outline: none; }
 .lang option { color: var(--ink); background: var(--surface); }
@@ -232,7 +241,10 @@ table.xls td.pos { color: #0f7a55; } table.xls td.neg { color: #b42318; }
 /* how it works */
 .how { border-top: 1px solid var(--line); }
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; list-style: none; border-radius: var(--r-card); border: 1px solid var(--line); overflow: hidden; }
-.steps li { padding: 36px 32px 40px; background: var(--surface); }
+/* the three steps sit in columns A, B, C, like in the sheet the tool makes */
+.steps { counter-reset: col; }
+.steps li { counter-increment: col; padding: 0 32px 40px; background: var(--surface); }
+.steps li::before { content: counter(col, upper-alpha); display: block; margin: 0 -32px 36px; padding: 9px 0; border-bottom: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font: 500 13px/1 var(--mono); text-align: center; }
 .steps li + li { border-left: 1px solid var(--line); }
 .steps i { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-size: 27px; margin-bottom: 30px; }
 .steps h3 { font-size: 21px; letter-spacing: -.02em; }
@@ -284,6 +296,10 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   .top .wrap { justify-content: space-between; }
   section { padding-block: 80px; }
   .hero .actions .btn { flex: 1; }
+  .bars3d { margin-bottom: 44px; }
+  .bars3d .legend3d { left: 0; right: 0; bottom: -40px; justify-content: center; }
+  .clean td, .clean th { padding-inline: 10px; }
+  .clean td:nth-child(2) { min-width: 116px; }
   .drop { padding: 40px 20px; }
   .story-body { padding: 30px 24px; }
   .stats strong { font-size: 28px; }
@@ -303,6 +319,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 </style>
 </head>
 <body>
+<a class="skip" href="#main" data-i18n="skip">Przejdź do treści</a>
 
 <header class="top">
   <div class="wrap">
@@ -322,13 +339,13 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   </div>
 </header>
 
-<main>
+<main id="main">
   <section class="hero" aria-labelledby="hero-title" style="padding:0">
         <div class="wrap">
       <div class="hero-copy">
-        <span class="eyebrow"><i class="ph ph-lock-simple" aria-hidden="true"></i><span data-i18n="hero.eyebrow">Działa w przeglądarce</span></span>
+        <span class="eyebrow"><i class="ph ph-lock-simple" aria-hidden="true"></i><span data-i18n="hero.eyebrow">Działa w przeglądarce, bez wysyłania danych</span></span>
         <h1 id="hero-title" data-i18n-html="hero.title">Z pliku CSV do <em>raportu w Excelu</em></h1>
-        <p class="sub" data-i18n="hero.sub"></p>
+        <p class="sub" data-i18n="hero.sub">Wrzuć eksport zamówień z Allegro, sklepu albo kasy. Narzędzie poprawi dane, policzy wyniki i przygotuje gotowy plik.</p>
         <div class="actions">
           <button class="btn btn-primary" type="button" data-pick><i class="ph ph-file-csv" aria-hidden="true"></i><span data-i18n="hero.pick">Wybierz plik CSV</span></button>
           <button class="btn btn-ghost" type="button" data-sample><i class="ph ph-coffee" aria-hidden="true"></i><span data-i18n="hero.sample">Wypróbuj na przykładzie</span></button>
@@ -346,8 +363,8 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
           <div data-idle style="display:contents">
             <span class="drop-icon" aria-hidden="true"><i class="ph ph-upload-simple"></i></span>
             <strong data-i18n="drop.title">Upuść plik CSV tutaj</strong>
-            <span class="muted drop-or" data-i18n="drop.or"></span>
-            <span class="note"><i class="ph ph-shield-check" aria-hidden="true"></i><span data-i18n="drop.note"></span></span>
+            <span class="muted drop-or" data-i18n="drop.or">albo kliknij, żeby wybrać z dysku</span>
+            <span class="note"><i class="ph ph-shield-check" aria-hidden="true"></i><span data-i18n="drop.note">Plik zostaje na Twoim komputerze. Nic nie trafia na serwer.</span></span>
           </div>
           <div class="loading" data-loading hidden>
             <span class="drop-icon" aria-hidden="true"><i class="ph ph-file-csv"></i></span>
@@ -356,7 +373,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
           </div>
         </label>
         <div class="drop-meta">
-          <span data-i18n="drop.formats"></span>
+          <span data-i18n="drop.formats">Działa z eksportami z Allegro, WooCommerce, Shoper, PrestaShop i kas fiskalnych.</span>
           <button type="button" data-sample-csv data-i18n="drop.sampleCsv">Pobierz przykładowy CSV</button>
         </div>
         <div class="alert" data-error role="alert" hidden><i class="ph ph-warning-circle" aria-hidden="true"></i><span></span></div>
@@ -386,7 +403,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   <section class="xl" id="excel" aria-labelledby="xl-title" hidden>
     <div class="wrap">
       <h2 id="xl-title" data-i18n="xl.title">Co jest w pliku Excel</h2>
-      <p class="sub muted" data-i18n="xl.sub"></p>
+      <p class="sub muted" data-i18n="xl.sub">Trzy arkusze. Podsumowanie liczą formuły, więc po dopisaniu wierszy w arkuszu z danymi wyniki przeliczą się same.</p>
       <div class="sheet">
         <div class="sheet-bar"><i class="ph ph-microsoft-excel-logo" aria-hidden="true"></i><span data-sheet-name></span></div>
         <div class="fx"><b>fx</b><output data-fx></output></div>
@@ -399,27 +416,27 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   <section class="wrap" id="przed-po" aria-labelledby="ba-title" data-depth>
     <div class="sec-head reveal">
       <h2 id="ba-title" data-i18n="ba.title">Przed i po</h2>
-      <p data-i18n="ba.sub"></p>
+      <p data-i18n="ba.sub">Tak wygląda prawdziwy eksport: różne formaty dat, kwoty z przecinkiem i dopiskiem „zł”, spacje, anulowane zamówienia. Narzędzie porządkuje to samo.</p>
     </div>
     <div class="ba reveal">
       <div class="pane" data-tilt="3">
-        <div class="pane-head"><b data-i18n="ba.before">Eksport z kasy i sklepu</b><span class="tag bad" data-ba-problems></span></div>
-        <pre class="raw" data-ba-raw></pre>
+        <div class="pane-head"><b data-i18n="ba.before">Eksport z kasy i sklepu (fragment)</b><span class="tag bad" data-ba-problems></span></div>
+        <pre class="raw" data-ba-raw tabindex="0" data-i18n-attr="aria-label:ba.before" aria-label="Eksport z kasy i sklepu (fragment)"></pre>
       </div>
       <div class="arrow" aria-hidden="true"><span><i class="ph ph-arrow-right"></i></span></div>
       <div class="pane" data-tilt="3">
         <div class="pane-head"><b data-i18n="ba.after">Po oczyszczeniu</b><span class="tag good" data-i18n="ba.ok">gotowe do Excela</span></div>
-        <div style="overflow-x:auto"><table class="clean" data-ba-clean></table></div>
+        <div style="overflow-x:auto" tabindex="0" role="region" data-i18n-attr="aria-label:ba.after" aria-label="Po oczyszczeniu"><table class="clean" data-ba-clean></table></div>
       </div>
     </div>
   </section>
 
   <section class="wrap" aria-labelledby="story-title" style="padding-top:0" data-depth>
     <div class="story reveal">
-      <img src="https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=1000&h=900&fit=crop&q=75&auto=format" data-i18n-attr="alt:story.alt" alt="" width="1000" height="900" loading="lazy">
+      <img src="img/coffee.webp" data-i18n-attr="alt:story.alt" alt="Parzenie kawy w szklanym dripperze" width="1000" height="833" loading="lazy">
       <div class="story-body">
         <h2 id="story-title" data-i18n="story.title">Sprawdź na danych palarni kawy</h2>
-        <p data-i18n="story.p"></p>
+        <p data-i18n="story.p">Palarnia Ziarno sprzedaje na Allegro, w sklepie internetowym i w kawiarni. Eksport z pół roku ma typowy bałagan. Kliknij i zobacz raport w kilka sekund.</p>
         <div class="stats">
           <div><strong data-stat-rows>0</strong><span data-i18n="story.s1">wierszy w pliku</span></div>
           <div><strong>3</strong><span data-i18n="story.s2">kanały sprzedaży</span></div>
@@ -434,9 +451,9 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
     <div class="wrap">
       <div class="sec-head reveal"><h2 id="how-title" data-i18n="how.title">Jak to działa</h2></div>
       <ul class="steps reveal">
-        <li><i class="ph ph-columns" aria-hidden="true"></i><h3 data-i18n="how.1.t"></h3><p data-i18n="how.1.p"></p></li>
-        <li><i class="ph ph-magic-wand" aria-hidden="true"></i><h3 data-i18n="how.2.t"></h3><p data-i18n="how.2.p"></p></li>
-        <li><i class="ph ph-microsoft-excel-logo" aria-hidden="true"></i><h3 data-i18n="how.3.t"></h3><p data-i18n="how.3.p"></p></li>
+        <li><i class="ph ph-columns" aria-hidden="true"></i><h3 data-i18n="how.1.t">Czyta dowolny eksport</h3><p data-i18n="how.1.p">Sam rozpoznaje kolumny po nazwach, w dowolnej kolejności. Separator średnik albo przecinek.</p></li>
+        <li><i class="ph ph-magic-wand" aria-hidden="true"></i><h3 data-i18n="how.2.t">Naprawia typowe błędy</h3><p data-i18n="how.2.p">Różne formaty dat, przecinki w kwotach, dopiski „zł”, duplikaty i anulowane zamówienia.</p></li>
+        <li><i class="ph ph-microsoft-excel-logo" aria-hidden="true"></i><h3 data-i18n="how.3.t">Zapisuje do Excela</h3><p data-i18n="how.3.p">Formuły zamiast wklejonych liczb, filtry, zamrożony nagłówek i kwoty w złotówkach.</p></li>
       </ul>
     </div>
   </section>
@@ -445,7 +462,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
     <section class="offer reveal" aria-labelledby="offer-title">
       <div>
         <h2 id="offer-title" data-i18n="offer.title">Potrzebujesz narzędzia pod swoje pliki?</h2>
-        <p data-i18n="offer.p"></p>
+        <p data-i18n="offer.p">Robię podobne automatyzacje dla małych firm: raporty, zestawienia faktur, stany magazynowe, Google Sheets.</p>
       </div>
       <a class="btn" data-portfolio href="#"><span data-i18n="offer.cta">Zobacz portfolio</span><i class="ph ph-arrow-up-right" aria-hidden="true"></i></a>
     </section>
@@ -454,31 +471,19 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 
 <footer>
   <div class="wrap">
-    <span data-i18n="footer.demo"></span>
-    <span data-i18n="footer.local"></span>
+    <span data-i18n="footer.demo">Projekt portfolio. Przykładowe dane są fikcyjne.</span>
+    <span data-i18n="footer.local">Działa w przeglądarce, bez serwera.</span>
   </div>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer integrity="sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz" crossorigin="anonymous"></script>
+<script src="vendor/exceljs.min.js" defer></script>
+<script src="vendor/lenis.min.js" defer></script>
 <script src="i18n.js" defer></script>
 <script src="core.js" defer></script>
 <script src="app.js" defer></script>
-<script src="tilt.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js" integrity="sha384-z+kih++H4MusvnV4RVSUxpzFn/GVoeNl+dnM4RUkmy8lIBvvB4E1q9sINYhS9Bcj" crossorigin="anonymous"></script>
 <script src="scroll3d.js" defer></script>
 <script src="fx.js" defer></script>
-<script type="importmap">{
- "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
- },
- "integrity": {
-  "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js": "sha384-T/E3B9AvPtLn5PKD7aTSFqizQcA4kHDfU0lub7u0fvM4w9BMGcSb3yI7r5LqMAMn",
-  "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "sha384-drH6BueSlcvoXCwAqWkNJvXwu2Ax3mnGOmZnIXaomedIw+uXSP9Bf/XIUINgLUW+",
-  "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/environments/RoomEnvironment.js": "sha384-/H49oz0ZtMgJNgMZ+OhhuMuKBOsaiC3kY0/PZSvgJJXAOJJwmSBJjzlV5lJul3MB",
-  "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/geometries/RoundedBoxGeometry.js": "sha384-gHmgcgYfabbVCqiNiLLSop7dMvxAqZsQsjokoDYKyrHmCD5jCPvDvFaXaAkHtTfM"
- }
-}</script>
+<script src="tilt.js" defer></script>
 <script type="module" src="bars3d.js"></script>
 </body>
 </html>

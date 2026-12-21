@@ -1,10 +1,9 @@
-// Page-wide 3D. The revenue chart (month x channel) is pinned to its spot in the hero and tips over into a flat
-// "sheet" as you scroll away; spreadsheet cells float through the rest of the page.
+// The revenue chart (month x channel) is pinned to its spot in the hero and tips over into a flat "sheet" as you
+// scroll away. The canvas covers the screen because the rows of your file fly from the drop zone into the chart.
 // It starts with the sample file and rebuilds itself from the visitor's own file ("csvxl:data" from app.js).
 // Hovering a bar shows its month, channel and revenue.
-import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import * as THREE from "./vendor/three.js";
+import { RoundedBoxGeometry, RoomEnvironment } from "./vendor/three.js";
 
 
 const COLORS = [0xc8f53a, 0x2ec4b6, 0xe6f4f1, 0xff9f6e];
@@ -42,7 +41,6 @@ function start(host) {
   }
   document.body.prepend(canvas);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const narrow = matchMedia("(max-width: 640px)").matches;
   const perf3d = window.perf3d;
   renderer.setPixelRatio(perf3d.dpr());
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -134,18 +132,6 @@ function start(host) {
     if (show) pendingGrid = next; else outgoing = { bars, t: 0, next };
   });
 
-  // spreadsheet cells floating down the page
-  const cells = [];
-  const cellGeo = new RoundedBoxGeometry(1, 1, 1, 3, 0.12);
-  const COUNT = narrow ? 14 : 34;
-  for (let i = 0; i < COUNT; i++) {
-    const m = new THREE.Mesh(cellGeo, mats[i % 3]);
-    m.scale.setScalar(0.25 + Math.random() ** 2 * 0.7);
-    m.userData = { u: (i + Math.random()) / COUNT, x: (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 8), z: -14 + Math.random() * 10, phase: Math.random() * 6, spin: 0.2 + Math.random() * 0.5, tumble: 0 };
-    scene.add(m);
-    cells.push(m);
-  }
-
   // tooltip for hovered bars
   const tip = document.createElement("div");
   tip.className = "tip3d";
@@ -166,9 +152,7 @@ function start(host) {
   };
   addEventListener("resize", resize);
   resize();
-  const thin = () => cells.forEach((m, i) => { if (i >= perf3d.count(COUNT)) m.removeFromParent(); }); // light mode keeps a share
-  thin();
-  perf3d.onLite(() => { renderer.setPixelRatio(1); thin(); resize(); });
+  perf3d.onLite(() => { renderer.setPixelRatio(1); resize(); });
 
   const pointer = new THREE.Vector2();
   addEventListener("pointermove", e => pointer.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5), { passive: true });
@@ -252,12 +236,15 @@ function start(host) {
   }
 
   const pace = reduce ? 0.6 : 1; // calmer, not frozen, with reduced motion
-  let t = 0, last = performance.now();
+  let t = 0, last = performance.now(), asleep = false;
   renderer.setAnimationLoop(now => {
     const dt = Math.min(0.05, (now - last) / 1000) * pace;
     last = now;
     t += dt;
-    const s = window.scroll3d || { y: scrollY, velocity: 0 };
+    const s = window.scroll3d || { y: scrollY };
+    const gone = host.getBoundingClientRect().bottom < -200 && !show && !outgoing; // hero off screen: nothing to draw
+    if (gone && asleep) return;
+    asleep = gone;
     const k = worldPerPx();
     camera.position.x += (pointer.x * 0.8 - camera.position.x) * 0.05;
     camera.position.y = -s.y * k - pointer.y * 0.4;
@@ -306,13 +293,6 @@ function start(host) {
       tip.hidden = !hit;
     }
 
-    const total = document.documentElement.scrollHeight * k;
-    for (const m of cells) {
-      const d = m.userData;
-      d.tumble += dt * (d.spin + Math.min(3, Math.abs(s.velocity) * 0.03));
-      m.position.set(d.x + Math.cos(t * 0.4 + d.phase) * 0.3, 2 - d.u * total + Math.sin(t * 0.5 + d.phase) * 0.4, d.z);
-      m.rotation.set(d.tumble, d.tumble * 0.7, d.phase);
-    }
     renderer.render(scene, camera);
   });
 }

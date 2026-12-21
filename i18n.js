@@ -1,6 +1,6 @@
 // UI and Excel texts. Keys missing in a language fall back to Polish.
 const I18N = {
-  pl: {
+  pl: { skip: "Przejdź do treści",
     "nav.ba": "Przed i po",
     "hero.eyebrow": "Działa w przeglądarce, bez wysyłania danych",
     "ba.title": "Przed i po",
@@ -10,7 +10,7 @@ const I18N = {
     "ba.ok": "gotowe do Excela",
     "ba.problems": "problemy: {n}",
     "story.title": "Sprawdź na danych palarni kawy",
-    "story.alt": "Opakowanie kawy z palarni",
+    "story.alt": "Parzenie kawy w szklanym dripperze",
     "story.p": "Palarnia Ziarno sprzedaje na Allegro, w sklepie internetowym i w kawiarni. Eksport z pół roku ma typowy bałagan. Kliknij i zobacz raport w kilka sekund.",
     "story.s1": "wierszy w pliku",
     "story.s2": "kanały sprzedaży",
@@ -74,7 +74,7 @@ const I18N = {
     "x.reason.cancelled": "Zamówienie anulowane", "x.reason.duplicate": "Duplikat",
     "x.filename": "raport-sprzedazy",
   },
-  en: {
+  en: { skip: "Skip to content",
     "nav.ba": "Before & after",
     "hero.eyebrow": "Runs in the browser, no data uploaded",
     "ba.title": "Before and after",
@@ -84,7 +84,7 @@ const I18N = {
     "ba.ok": "ready for Excel",
     "ba.problems": "problems: {n}",
     "story.title": "Try it on a coffee roaster's data",
-    "story.alt": "A bag of roasted coffee",
+    "story.alt": "Pour-over coffee being brewed in a glass carafe",
     "story.p": "Ziarno Roastery sells on Allegro, in its online shop and in its café. Six months of exports come with the usual mess. Click and get the report in seconds.",
     "story.s1": "rows in the file",
     "story.s2": "sales channels",
@@ -148,7 +148,7 @@ const I18N = {
     "x.reason.cancelled": "Order cancelled", "x.reason.duplicate": "Duplicate",
     "x.filename": "sales-report",
   },
-  uk: {
+  uk: { skip: "Перейти до вмісту",
     "nav.ba": "До і після",
     "hero.eyebrow": "Працює в браузері, дані нікуди не надсилаються",
     "ba.title": "До і після",
@@ -158,7 +158,7 @@ const I18N = {
     "ba.ok": "готово для Excel",
     "ba.problems": "проблеми: {n}",
     "story.title": "Перевірте на даних обсмажувальні кави",
-    "story.alt": "Пакет обсмаженої кави",
+    "story.alt": "Заварювання кави у скляному кемексі",
     "story.p": "Обсмажувальня Ziarno продає на Allegro, в інтернет-магазині та в кав'ярні. Вивантаження за пів року має типовий безлад. Натисніть і отримайте звіт за кілька секунд.",
     "story.s1": "рядків у файлі",
     "story.s2": "канали продажу",
@@ -222,7 +222,7 @@ const I18N = {
     "x.reason.cancelled": "Замовлення скасовано", "x.reason.duplicate": "Дублікат",
     "x.filename": "zvit-prodazhi",
   },
-  ru: {
+  ru: { skip: "Перейти к содержанию",
     "nav.ba": "До и после",
     "hero.eyebrow": "Работает в браузере, данные никуда не отправляются",
     "ba.title": "До и после",
@@ -232,7 +232,7 @@ const I18N = {
     "ba.ok": "готово для Excel",
     "ba.problems": "проблемы: {n}",
     "story.title": "Проверьте на данных обжарщика кофе",
-    "story.alt": "Пакет обжаренного кофе",
+    "story.alt": "Заваривание кофе в стеклянном кемексе",
     "story.p": "Обжарочная Ziarno продаёт на Allegro, в интернет-магазине и в кофейне. Выгрузка за полгода с типичным беспорядком. Нажмите и получите отчёт за несколько секунд.",
     "story.s1": "строк в файле",
     "story.s2": "канала продаж",

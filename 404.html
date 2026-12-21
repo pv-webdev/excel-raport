@@ -2,25 +2,28 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; font-src 'self'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>404 | pv-webdev</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#12061a">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23f7edf6%22/%3E%3Ccircle cx=%2226%22 cy=%2226%22 r=%2210%22 fill=%22%23ff9a6c%22/%3E%3Ctext x=%2214%22 y=%2221%22 font-family=%22Arial%22 font-weight=%22800%22 font-size=%2214%22 text-anchor=%22middle%22 fill=%22%2312061a%22%3Epv%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700&family=Onest:wght@400;600&display=swap">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23f5f2ef%22/%3E%3Ccircle cx=%2226%22 cy=%2226%22 r=%2210%22 fill=%22%23ff9a6c%22/%3E%3Ctext x=%2214%22 y=%2221%22 font-family=%22Arial%22 font-weight=%22800%22 font-size=%2214%22 text-anchor=%22middle%22 fill=%22%230b0b0c%22%3Epv%3C/text%3E%3C/svg%3E">
 <style>
-/* the hub's plum theme; served by GitHub Pages for any address that doesn't exist, so every link is absolute */
-:root { --bg: #12061a; --ink: #f7edf6; --muted: #bba5c2; --accent: #ff9a6c; --orchid: #c77dff; color-scheme: dark; }
+@font-face { font-family: "Unbounded"; font-weight: 500 800; font-display: swap; src: url("/fonts/unbounded-latin.woff2") format("woff2"); unicode-range: U+0020-007E, U+00A0-017F, U+0218-021B, U+2010-2027, U+2030, U+2039-203A, U+20AC, U+2122, U+2190-2193, U+2212, U+2248, U+2260, U+2264-2265; }
+@font-face { font-family: "Unbounded"; font-weight: 500 800; font-display: swap; src: url("/fonts/unbounded-cyr.woff2") format("woff2"); unicode-range: U+0400-045F, U+0490-0491, U+20B4, U+2116; }
+@font-face { font-family: "Onest"; font-weight: 400 700; font-display: swap; src: url("/fonts/onest-latin.woff2") format("woff2"); unicode-range: U+0020-007E, U+00A0-017F, U+0218-021B, U+2010-2027, U+2030, U+2039-203A, U+20AC, U+2122, U+2190-2193, U+2212, U+2248, U+2260, U+2264-2265; }
+@font-face { font-family: "Onest"; font-weight: 400 700; font-display: swap; src: url("/fonts/onest-cyr.woff2") format("woff2"); unicode-range: U+0400-045F, U+0490-0491, U+20B4, U+2116; }
+/* the hub's theme; served by GitHub Pages for any address that doesn't exist, so every link is absolute */
+:root { --bg: #0b0b0c; --ink: #f5f2ef; --muted: #aaa49e; --accent: #ff9a6c; --orchid: #ffc46b; color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 32px; background: var(--bg); color: var(--ink); font: 400 18px/1.6 "Onest", system-ui, sans-serif; overflow: hidden; }
-body::before { content: ""; position: fixed; width: 900px; height: 900px; right: -300px; top: -300px; border-radius: 50%; background: radial-gradient(closest-side, rgb(199 125 255 / .28), transparent); pointer-events: none; }
+body::before { content: ""; position: fixed; width: 900px; height: 900px; right: -300px; top: -300px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 154 108 / .16), transparent); pointer-events: none; }
 main { position: relative; max-width: 640px; }
 .code { font: 700 clamp(110px, 26vw, 220px)/.9 "Unbounded", system-ui, sans-serif; letter-spacing: -.06em; }
 .code span { color: var(--accent); }
 h1 { margin: 24px 0 10px; font: 700 clamp(24px, 4vw, 34px)/1.15 "Unbounded", system-ui, sans-serif; letter-spacing: -.03em; }
 p { margin: 0; color: var(--muted); }
-a { display: inline-flex; align-items: center; min-height: 54px; margin-top: 32px; padding: 0 28px; border-radius: 999px; background: var(--accent); color: #1a0820; font-weight: 600; text-decoration: none; transition: transform .3s cubic-bezier(.16, 1, .3, 1); }
+a { display: inline-flex; align-items: center; min-height: 54px; margin-top: 32px; padding: 0 28px; border-radius: 999px; background: var(--accent); color: #160b06; font-weight: 600; text-decoration: none; transition: transform .3s cubic-bezier(.16, 1, .3, 1); }
 a:hover { transform: translateY(-2px); }
 a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 </style>
@@ -32,20 +35,6 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   <p data-t="p">Adres mógł się zmienić albo zawiera literówkę. Wszystkie projekty są w portfolio.</p>
   <a href="/" data-t="a">Wróć do portfolio</a>
 </main>
-<script>
-// same language rule as the sites: saved choice, else the browser's, else Polish
-const T = {
-  en: { h: "This page doesn't exist", p: "The address may have changed or has a typo. All projects are in the portfolio.", a: "Back to the portfolio" },
-  uk: { h: "Такої сторінки немає", p: "Адреса могла змінитися або містить помилку. Усі проєкти є в портфоліо.", a: "Повернутися до портфоліо" },
-  ru: { h: "Такой страницы нет", p: "Адрес мог измениться или в нём опечатка. Все проекты есть в портфолио.", a: "Вернуться в портфолио" },
-};
-let lang = null;
-try { lang = localStorage.getItem("hub-lang"); } catch {}
-if (!lang) lang = (navigator.languages || []).map(l => l.slice(0, 2).toLowerCase()).find(c => c === "pl" || T[c]);
-if (T[lang]) {
-  document.documentElement.lang = lang;
-  document.querySelectorAll("[data-t]").forEach(el => (el.textContent = T[lang][el.dataset.t]));
-}
-</script>
+<script src="/404.js"></script>
 </body>
 </html>
