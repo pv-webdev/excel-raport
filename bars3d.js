@@ -141,13 +141,14 @@ function start(host) {
   const ndc = new THREE.Vector2(9, 9);
   let hovered = null;
   addEventListener("pointermove", e => {
-    ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ndc.set((e.clientX / canvas.clientWidth) * 2 - 1, -(e.clientY / canvas.clientHeight) * 2 + 1);
     tip.style.transform = `translate(${e.clientX + 16}px, ${e.clientY + 16}px)`;
   }, { passive: true });
 
   const resize = () => {
-    renderer.setSize(innerWidth, innerHeight, false);
-    camera.aspect = innerWidth / innerHeight;
+    const w = canvas.clientWidth, h = canvas.clientHeight; // not innerWidth: that includes the scrollbar, and the pointer would miss by its width
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
     camera.updateProjectionMatrix();
   };
   addEventListener("resize", resize);
@@ -158,7 +159,7 @@ function start(host) {
   addEventListener("pointermove", e => pointer.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5), { passive: true });
   const ray = new THREE.Vector3();
   const onPlane = (x, y) => {
-    ray.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
+    ray.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
     return camera.position.clone().addScaledVector(ray, -camera.position.z / ray.z);
   };
 
